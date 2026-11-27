@@ -4,8 +4,8 @@
 - [x] Prérequis Tauri installés (Node 26 LTS, WebView2, Rust stable-msvc, C++ Build Tools 2022), npm run tauri dev ouvre une fenêtre
 - [x] Squelette Tauri 2 + React + TypeScript, premier commit sur main
 - [x] CLAUDE.md complet et TODO.md commités
-- [ ] Repo GitHub public `opening-trainer` créé (licence MIT) et projet poussé
-- [ ] Un PGN de test dans docs/exemples/ (une ouverture avec 2 ou 3 variantes)
+- [x] Repo GitHub public `opening-trainer` créé (licence MIT) et projet poussé
+- [x] Deux PGN de test dans docs/exemples/ (italienne pour les Blancs, Caro-Kann pour les Noirs)
 
 ## J1 — Échiquier et données
 - [ ] Échiquier affiché, seuls les coups légaux passent
@@ -41,6 +41,10 @@
 - La première compilation Rust prend environ 4 min ; les suivantes sont beaucoup plus rapides
 - Identifiant de l'appli : dev.openingtrainer.desktop (tauri.conf.json)
 - .claude/settings.local.json est ignoré par git
+- Repo : https://github.com/MrDunker844/opening-trainer
+- chess.js (vérifié avec la 1.4.0, hors projet) : pour valider un PGN à variantes, il a fallu parcourir les parenthèses à la main et rejouer chaque coup ; à garder en tête au jalon PGN (chessops)
+- PGN de test : les variantes ne portent que sur les coups adverses (un seul coup à jouer par position) ; aucune variante n'est imbriquée, prévoir ce cas dans les tests de J3
+- README.md est encore celui du modèle Tauri (à réécrire au J6)
 
 ## Plus tard
 - Import d'une étude Lichess
