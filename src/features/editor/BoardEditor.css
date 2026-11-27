@@ -10,7 +10,13 @@
 
 .board-editor__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.board-editor__notice {
+  margin: 12px 0 0;
+  font-style: italic;
 }
 
 .move-list {

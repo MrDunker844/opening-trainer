@@ -4,10 +4,12 @@ import BoardEditor from "./BoardEditor";
 
 interface EditorScreenProps {
   repertoire: Repertoire;
+  readOnly: boolean;
+  onChange: (repertoire: Repertoire) => void;
   onBack: () => void;
 }
 
-function EditorScreen({ repertoire, onBack }: EditorScreenProps) {
+function EditorScreen({ repertoire, readOnly, onChange, onBack }: EditorScreenProps) {
   return (
     <section aria-labelledby="editor-title">
       <button type="button" onClick={onBack}>
@@ -15,8 +17,7 @@ function EditorScreen({ repertoire, onBack }: EditorScreenProps) {
       </button>
       <h2 id="editor-title">{repertoire.name}</h2>
       <p>Répertoire {COLOR_LABELS[repertoire.color]}</p>
-      {/* Not linked to the repertoire yet: moves played here are not saved. */}
-      <BoardEditor />
+      <BoardEditor repertoire={repertoire} readOnly={readOnly} onChange={onChange} />
     </section>
   );
 }

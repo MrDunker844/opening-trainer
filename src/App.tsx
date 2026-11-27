@@ -17,9 +17,12 @@ function App() {
       <StorageStatus load={load} saveStatus={saveStatus} />
       {open ? (
         <EditorScreen
-          // A new editor for each repertoire: no state carried over.
+          // A new editor for each repertoire: path, orientation and pending
+          // promotion start again from zero.
           key={open.id}
           repertoire={open}
+          readOnly={readOnly}
+          onChange={update}
           onBack={() => setOpenId(null)}
         />
       ) : (

@@ -26,7 +26,7 @@ Décisions :
   - À tester : créer un répertoire Blancs et un Noirs, relancer `npm run tauri dev` → toujours là ; `repertoires.json` les contient ; « Enregistré » s'affiche ; avec un fichier corrompu, message + création désactivée
 - [x] T2 — Liste complète et navigation : `RepertoireList` (sections Blancs/Noirs, renommer, supprimer avec confirmation, nom vide refusé), `openId` dans `App`, écran éditeur avec titre et bouton retour
   - À tester : ouvrir un répertoire puis revenir ; renommer et supprimer → persistant après relance ; annuler une suppression ne supprime rien ; en lecture seule, boutons désactivés
-- [ ] T3 — Éditeur relié à l'arbre : `BoardEditor` reçoit `repertoire` + `onChange` ; état `path` ; jouer = `addMove` ; Début / ← / → (première suite) et flèches du clavier ; orientation initiale = couleur du répertoire ; ligne courante (helper pur `lineAt(root, path)` testé, réutilise `MoveList`)
+- [x] T3 — Éditeur relié à l'arbre : `BoardEditor` reçoit `repertoire` + `onChange` ; état `path` ; jouer = `addMove` ; Début / ← / → (première suite) et flèches du clavier ; orientation initiale = couleur du répertoire ; ligne courante (helper pur `lineAt(root, path)` testé, réutilise `MoveList`)
   - À tester : 1.e4 e5 2.Nf3, revenir d'un coup, 2.Bc4 → après relance les deux suites existent ; coup illégal refusé ; rejouer un coup existant ne crée pas de doublon ; un répertoire Noirs s'ouvre côté Noirs ; en lecture seule, on navigue mais on ne peut pas jouer de nouveau coup
 - [ ] T4 — Arbre des variantes et suppression de branche : helper pur pour les numéros de coup (« 1. », « 1… », d'après le FEN du parent) + tests ; `VariationTree` (ligne principale en ligne, variantes indentées, clic = aller à la position, position courante surlignée) ; « Supprimer cette branche » avec confirmation, retour au parent
   - À tester : 2.Nf3 et 2.Bc4 apparaissent en variantes ; cliquer un coup place l'échiquier ; branche supprimée, aussi après relance ; racine impossible à supprimer
@@ -85,7 +85,14 @@ Décisions :
 - T2 : `renameRepertoire` (domaine) retire les espaces et renvoie `null` pour un nom vide ; la liste s'en sert à la fois pour désactiver « Enregistrer » et pour produire la nouvelle version passée à `update`
 - T2 : chaque ligne (`RepertoireItem`) a trois modes (vue, renommage, confirmation), avec une `key` différente par mode : sans elle, React réutilise les boutons d'un mode à l'autre et `autoFocus` sur « Annuler » ne s'applique pas
 - T2 : en lecture seule la liste est forcément vide (le chargement a raté) ; les boutons Renommer et Supprimer reçoivent quand même `readOnly`
-- T2 : l'écran éditeur (`EditorScreen`) affiche encore l'échiquier libre : les coups joués ne sont ni enregistrés ni conservés au retour à la liste (relié au T3)
+- T2 : l'écran éditeur (`EditorScreen`) affichait encore l'échiquier libre ; relié à l'arbre au T3
+- T3 : `lineAt(root, path)` renvoie un `Game` (`startFen` = FEN de la racine) : `MoveList`, `isPromotion` et `sideToMove` servent sans changement
+- T3 : « coup déjà présent » se détecte par identité : `addMove` renvoie le même objet répertoire, donc pas d'`onChange` ni de sauvegarde
+- T3 : en lecture seule, l'échiquier accepte un coup déjà dans l'arbre (c'est de la navigation) et refuse les nouveaux ; on ne peut pas encore y arriver en vrai (liste vide si le chargement rate), testé avec un `readOnly` forcé temporairement
+- T3 : clavier ←, → et Début (`Home`) sur `window`, ignorés dans un champ de saisie (input, textarea, select, contenteditable), avec Ctrl/Alt/Meta ou pendant une promotion. Le bouton « Recommencer » a disparu, remplacé par « Début »
+- T3 : `key={open.id}` sur `EditorScreen` (dans `App`) remet à zéro le chemin, l'orientation et la promotion en attente quand on change de répertoire
+- T3 : si le chemin courant n'existe plus dans l'arbre, l'éditeur retombe sur la racine (à soigner au T4 : après suppression d'une branche, aller au parent)
+- Aperçu navigateur : pour glisser une pièce avec l'outil de Claude, lire la position des cases (`[data-square="e2"]`) à chaque écran, elle bouge quand le texte au-dessus change
 
 ## Plus tard
 - Import d'une étude Lichess
