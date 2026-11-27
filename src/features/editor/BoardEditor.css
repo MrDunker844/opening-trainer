@@ -1,0 +1,69 @@
+.board-editor {
+  /* Also limited by the window height, so the buttons stay reachable. */
+  width: min(100%, 480px, 65vh);
+  margin: 0 auto;
+}
+
+.board-editor__board {
+  position: relative;
+}
+
+.board-editor__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.move-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 24px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move-list li {
+  display: flex;
+  gap: 6px;
+}
+
+.move-list__number {
+  color: #666;
+}
+
+.promotion {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 50%);
+}
+
+.promotion__panel {
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+}
+
+.promotion__choices {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.promotion__choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 72px;
+  cursor: pointer;
+}
+
+.promotion__icon {
+  width: 48px;
+  height: 48px;
+}
