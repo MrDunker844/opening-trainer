@@ -1,0 +1,45 @@
+.storage-status {
+  min-height: 24px;
+  margin: 8px 0;
+  color: #666;
+}
+
+.storage-status--error,
+.storage-status--blocked {
+  color: #a00;
+}
+
+.storage-status--blocked {
+  max-width: 640px;
+  margin: 8px auto;
+  padding: 8px 12px;
+  border: 1px solid #a00;
+  border-radius: 6px;
+  background: #fff4f4;
+}
+
+.storage-status--blocked p {
+  margin: 4px 0;
+}
+
+.repertoire-list {
+  margin: 16px auto;
+}
+
+.repertoire-list__items {
+  padding: 0;
+  list-style: none;
+}
+
+.repertoire-list__color {
+  color: #666;
+}
+
+.repertoire-list__form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+}

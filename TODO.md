@@ -22,7 +22,7 @@ Décisions :
 - Les id des répertoires sont générés avec `crypto.randomUUID()` dans le hook, hors du domaine
 - Confirmations de suppression dans la page, pas `window.confirm`
 
-- [ ] T1 — Chargement et sauvegarde automatique : `saveQueue.ts` + tests, hook `src/features/repertoires/useRepertoires.ts` (charger, créer, modifier, supprimer, statut, lecture seule si chargement raté), liste minimale (noms + création), indicateur « Enregistré / Enregistrement… / erreur », suppression de StorageDebug
+- [x] T1 — Chargement et sauvegarde automatique : `saveQueue.ts` + tests, hook `src/features/repertoires/useRepertoires.ts` (charger, créer, modifier, supprimer, statut, lecture seule si chargement raté), liste minimale (noms + création), indicateur « Enregistré / Enregistrement… / erreur », suppression de StorageDebug
   - À tester : créer un répertoire Blancs et un Noirs, relancer `npm run tauri dev` → toujours là ; `repertoires.json` les contient ; « Enregistré » s'affiche ; avec un fichier corrompu, message + création désactivée
 - [ ] T2 — Liste complète et navigation : `RepertoireList` (sections Blancs/Noirs, renommer, supprimer avec confirmation, nom vide refusé), `openId` dans `App`, écran éditeur avec titre et bouton retour
   - À tester : ouvrir un répertoire puis revenir ; renommer et supprimer → persistant après relance ; annuler une suppression ne supprime rien ; en lecture seule, boutons désactivés
@@ -76,7 +76,10 @@ Décisions :
 - Fichier corrompu : renommé en `repertoires.corrupted-AAAA-MM-JJTHHMM.json` (deux corruptions dans la même minute écraseraient la première copie) et sauvegarde bloquée tant qu'un chargement n'a pas réussi ; au redémarrage suivant, l'appli repart d'une liste vide
 - React StrictMode lance les effets deux fois en dev : deux `load()` simultanés partagent la même promesse, sinon la copie de secours serait faite deux fois
 - Quand FORMAT_VERSION passera à 2, ajouter la conversion des fichiers v1 dans `parseRepertoires`
-- À retirer au J2 : src/features/repertoires/StorageDebug.tsx (bouton « Sauvegarder un répertoire de test » et compteur)
+- StorageDebug retiré au J2 (T1) ; il est remplacé par `useRepertoires`, `RepertoireList` et `StorageStatus`
+- `useRepertoires` sauvegarde dans un effet qui surveille la liste : chaque nouvelle version est envoyée à la file, sauf celle qui vient d'être chargée (repérée par identité). Pas d'effet de bord dans les fonctions passées à `setState` (React les appelle deux fois en StrictMode), d'où l'id généré avant `setRepertoires`
+- `createSaveQueue` est générique et indépendante de Tauri (testée avec une fausse sauvegarde dont on termine les écritures à la main). Statut « Enregistré » seulement à la fin d'une série d'écritures ; une erreur est retentée à la modification suivante
+- Dans l'aperçu navigateur en thème sombre, le fond est sombre et certains textes gris se lisent mal : définir les couleurs de la page au T5
 - `npm run tauri add <plugin>` ajoute la dépendance Cargo et npm, l'init dans lib.rs et `<plugin>:default` dans la capability (à restreindre ensuite)
 - .claude/launch.json (non commité) lance `npm run dev` pour l'aperçu navigateur de Claude
 
