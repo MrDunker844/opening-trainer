@@ -8,6 +8,7 @@
 - [x] Deux PGN de test dans docs/exemples/ (italienne pour les Blancs, Caro-Kann pour les Noirs)
 
 ## J1 — Échiquier et données
+- [x] Préparation : page d'exemple Tauri vidée (titre « Opening Trainer », commande greet supprimée), Vitest avec `npm run test`, dossiers src/domain, src/features et src/storage
 - [ ] Échiquier affiché, seuls les coups légaux passent
 - [ ] Types du modèle (répertoire, nœud) dans src/domain
 - [ ] Sauvegarde et chargement d'un répertoire en JSON
@@ -45,6 +46,9 @@
 - chess.js (vérifié avec la 1.4.0, hors projet) : pour valider un PGN à variantes, il a fallu parcourir les parenthèses à la main et rejouer chaque coup ; à garder en tête au jalon PGN (chessops)
 - PGN de test : les variantes ne portent que sur les coups adverses (un seul coup à jouer par position) ; aucune variante n'est imbriquée, prévoir ce cas dans les tests de J3
 - README.md est encore celui du modèle Tauri (à réécrire au J6)
+- Le plugin opener et le paquet @tauri-apps/api du modèle sont conservés mais pas encore utilisés (retirer opener au J6 s'il ne sert toujours pas)
+- src/domain/sanity.test.ts est un test provisoire, à supprimer dès le premier vrai test
+- L'appli n'a plus d'icône d'onglet ni de CSS ; les icônes de src-tauri/icons sont encore celles de Tauri
 
 ## Plus tard
 - Import d'une étude Lichess
