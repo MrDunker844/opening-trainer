@@ -39,6 +39,16 @@ export function createRepertoire(
   return { id, name, color, root: { san: "", fen: START_FEN, children: [] } };
 }
 
+/** Trims the new name. Returns null if nothing is left. */
+export function renameRepertoire(
+  repertoire: Repertoire,
+  name: string,
+): Repertoire | null {
+  const trimmed = name.trim();
+  if (trimmed === "") return null;
+  return { ...repertoire, name: trimmed };
+}
+
 /** Returns the node reached by the path, or null if the path does not exist. */
 export function findNode(
   root: RepertoireNode,

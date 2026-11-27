@@ -24,7 +24,7 @@ Décisions :
 
 - [x] T1 — Chargement et sauvegarde automatique : `saveQueue.ts` + tests, hook `src/features/repertoires/useRepertoires.ts` (charger, créer, modifier, supprimer, statut, lecture seule si chargement raté), liste minimale (noms + création), indicateur « Enregistré / Enregistrement… / erreur », suppression de StorageDebug
   - À tester : créer un répertoire Blancs et un Noirs, relancer `npm run tauri dev` → toujours là ; `repertoires.json` les contient ; « Enregistré » s'affiche ; avec un fichier corrompu, message + création désactivée
-- [ ] T2 — Liste complète et navigation : `RepertoireList` (sections Blancs/Noirs, renommer, supprimer avec confirmation, nom vide refusé), `openId` dans `App`, écran éditeur avec titre et bouton retour
+- [x] T2 — Liste complète et navigation : `RepertoireList` (sections Blancs/Noirs, renommer, supprimer avec confirmation, nom vide refusé), `openId` dans `App`, écran éditeur avec titre et bouton retour
   - À tester : ouvrir un répertoire puis revenir ; renommer et supprimer → persistant après relance ; annuler une suppression ne supprime rien ; en lecture seule, boutons désactivés
 - [ ] T3 — Éditeur relié à l'arbre : `BoardEditor` reçoit `repertoire` + `onChange` ; état `path` ; jouer = `addMove` ; Début / ← / → (première suite) et flèches du clavier ; orientation initiale = couleur du répertoire ; ligne courante (helper pur `lineAt(root, path)` testé, réutilise `MoveList`)
   - À tester : 1.e4 e5 2.Nf3, revenir d'un coup, 2.Bc4 → après relance les deux suites existent ; coup illégal refusé ; rejouer un coup existant ne crée pas de doublon ; un répertoire Noirs s'ouvre côté Noirs ; en lecture seule, on navigue mais on ne peut pas jouer de nouveau coup
@@ -82,6 +82,10 @@ Décisions :
 - Dans l'aperçu navigateur en thème sombre, le fond est sombre et certains textes gris se lisent mal : définir les couleurs de la page au T5
 - `npm run tauri add <plugin>` ajoute la dépendance Cargo et npm, l'init dans lib.rs et `<plugin>:default` dans la capability (à restreindre ensuite)
 - .claude/launch.json (non commité) lance `npm run dev` pour l'aperçu navigateur de Claude
+- T2 : `renameRepertoire` (domaine) retire les espaces et renvoie `null` pour un nom vide ; la liste s'en sert à la fois pour désactiver « Enregistrer » et pour produire la nouvelle version passée à `update`
+- T2 : chaque ligne (`RepertoireItem`) a trois modes (vue, renommage, confirmation), avec une `key` différente par mode : sans elle, React réutilise les boutons d'un mode à l'autre et `autoFocus` sur « Annuler » ne s'applique pas
+- T2 : en lecture seule la liste est forcément vide (le chargement a raté) ; les boutons Renommer et Supprimer reçoivent quand même `readOnly`
+- T2 : l'écran éditeur (`EditorScreen`) affiche encore l'échiquier libre : les coups joués ne sont ni enregistrés ni conservés au retour à la liste (relié au T3)
 
 ## Plus tard
 - Import d'une étude Lichess

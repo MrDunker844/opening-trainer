@@ -1,22 +1,37 @@
-import BoardEditor from "./features/editor/BoardEditor";
+import { useState } from "react";
+import EditorScreen from "./features/editor/EditorScreen";
 import RepertoireList from "./features/repertoires/RepertoireList";
 import StorageStatus from "./features/repertoires/StorageStatus";
 import { useRepertoires } from "./features/repertoires/useRepertoires";
 
 function App() {
-  const { repertoires, load, readOnly, saveStatus, create } = useRepertoires();
+  const { repertoires, load, readOnly, saveStatus, create, update, remove } =
+    useRepertoires();
+  // Which screen is shown: the list (null) or the editor of one repertoire.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = repertoires.find((repertoire) => repertoire.id === openId);
 
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", textAlign: "center" }}>
       <h1>Opening Trainer</h1>
       <StorageStatus load={load} saveStatus={saveStatus} />
-      <RepertoireList
-        repertoires={repertoires}
-        readOnly={readOnly}
-        onCreate={create}
-      />
-      {/* Not linked to a repertoire yet: that comes with the editor screen. */}
-      <BoardEditor />
+      {open ? (
+        <EditorScreen
+          // A new editor for each repertoire: no state carried over.
+          key={open.id}
+          repertoire={open}
+          onBack={() => setOpenId(null)}
+        />
+      ) : (
+        <RepertoireList
+          repertoires={repertoires}
+          readOnly={readOnly}
+          onCreate={create}
+          onOpen={setOpenId}
+          onUpdate={update}
+          onRemove={remove}
+        />
+      )}
     </main>
   );
 }

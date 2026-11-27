@@ -1,19 +1,26 @@
 import { FormEvent, useState } from "react";
 import type { Repertoire, RepertoireColor } from "../../domain/repertoire";
+import { COLOR_LABELS, COLORS } from "./colorLabels";
+import RepertoireItem from "./RepertoireItem";
 import "./repertoires.css";
-
-const COLOR_LABELS: Record<RepertoireColor, string> = {
-  white: "Blancs",
-  black: "Noirs",
-};
 
 interface RepertoireListProps {
   repertoires: readonly Repertoire[];
   readOnly: boolean;
   onCreate: (name: string, color: RepertoireColor) => void;
+  onOpen: (id: string) => void;
+  onUpdate: (repertoire: Repertoire) => void;
+  onRemove: (id: string) => void;
 }
 
-function RepertoireList({ repertoires, readOnly, onCreate }: RepertoireListProps) {
+function RepertoireList({
+  repertoires,
+  readOnly,
+  onCreate,
+  onOpen,
+  onUpdate,
+  onRemove,
+}: RepertoireListProps) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<RepertoireColor>("white");
   const canCreate = !readOnly && name.trim() !== "";
@@ -26,21 +33,32 @@ function RepertoireList({ repertoires, readOnly, onCreate }: RepertoireListProps
   }
 
   return (
-    <section className="repertoire-list" aria-label="Répertoires">
-      {repertoires.length === 0 ? (
-        <p>Aucun répertoire.</p>
-      ) : (
-        <ul className="repertoire-list__items">
-          {repertoires.map((repertoire) => (
-            <li key={repertoire.id}>
-              {repertoire.name}{" "}
-              <span className="repertoire-list__color">
-                ({COLOR_LABELS[repertoire.color]})
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="repertoire-list">
+      {COLORS.map((section) => {
+        const items = repertoires.filter((item) => item.color === section);
+        const headingId = `repertoires-${section}`;
+        return (
+          <section key={section} aria-labelledby={headingId}>
+            <h2 id={headingId}>{COLOR_LABELS[section]}</h2>
+            {items.length === 0 ? (
+              <p className="repertoire-list__empty">Aucun répertoire.</p>
+            ) : (
+              <ul className="repertoire-list__items">
+                {items.map((repertoire) => (
+                  <RepertoireItem
+                    key={repertoire.id}
+                    repertoire={repertoire}
+                    readOnly={readOnly}
+                    onOpen={onOpen}
+                    onUpdate={onUpdate}
+                    onRemove={onRemove}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
 
       <form className="repertoire-list__form" onSubmit={handleSubmit}>
         <fieldset disabled={readOnly}>
@@ -51,7 +69,7 @@ function RepertoireList({ repertoires, readOnly, onCreate }: RepertoireListProps
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-          {(Object.keys(COLOR_LABELS) as RepertoireColor[]).map((value) => (
+          {COLORS.map((value) => (
             <label key={value}>
               <input
                 type="radio"
@@ -68,7 +86,7 @@ function RepertoireList({ repertoires, readOnly, onCreate }: RepertoireListProps
           </button>
         </fieldset>
       </form>
-    </section>
+    </div>
   );
 }
 

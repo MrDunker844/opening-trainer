@@ -26,13 +26,41 @@
   margin: 16px auto;
 }
 
+.repertoire-list h2 {
+  margin: 16px 0 8px;
+  font-size: 1.2rem;
+}
+
+.repertoire-list__empty {
+  color: #666;
+}
+
 .repertoire-list__items {
   padding: 0;
   list-style: none;
 }
 
-.repertoire-list__color {
-  color: #666;
+.repertoire-list__item,
+.repertoire-list__rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.repertoire-list__item {
+  margin: 6px 0;
+}
+
+.repertoire-list__open {
+  min-width: 200px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.repertoire-list__error {
+  color: #a00;
 }
 
 .repertoire-list__form fieldset {

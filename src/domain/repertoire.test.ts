@@ -7,6 +7,7 @@ import {
   findNode,
   listLines,
   MovePath,
+  renameRepertoire,
   Repertoire,
 } from "./repertoire";
 
@@ -49,6 +50,20 @@ function sample(): Repertoire {
   repertoire = addLine(repertoire, ["e4"], ["c7", "c5"], ["g1", "f3"]);
   return deepFreeze(repertoire);
 }
+
+describe("renameRepertoire", () => {
+  it("trims the name and keeps the id, the color and the moves", () => {
+    const repertoire = sample();
+    const renamed = renameRepertoire(repertoire, "  Giuoco Piano ");
+    expect(renamed).toEqual({ ...repertoire, name: "Giuoco Piano" });
+    expect(renamed?.root).toBe(repertoire.root);
+  });
+
+  it("refuses an empty or blank name", () => {
+    expect(renameRepertoire(sample(), "")).toBeNull();
+    expect(renameRepertoire(sample(), "   ")).toBeNull();
+  });
+});
 
 describe("createRepertoire", () => {
   it("starts from the initial position with no moves", () => {
