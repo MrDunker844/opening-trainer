@@ -14,9 +14,24 @@
 - [x] Sauvegarde et chargement d'un répertoire en JSON : src/storage (`loadRepertoires` / `saveRepertoires`), plugin Tauri fs, repli localStorage, format versionné, bouton de test provisoire
 
 ## J2 — Éditeur de répertoire
-- [ ] Créer un répertoire Blancs ou Noirs
-- [ ] Jouer des coups, revenir en arrière, créer une variante
-- [ ] Voir l'arbre des variantes et supprimer une branche
+Décisions :
+- Deux écrans sans routeur : `App` garde `openId` (`null` = liste, sinon éditeur), bouton « ← Répertoires » pour revenir
+- État : hook `useRepertoires()` dans `App` (répertoires, chargement, sauvegarde), passé par props ; position courante (`path`), orientation et promotion en attente en état local de l'éditeur ; ni contexte ni Zustand (à revoir au J4/J5)
+- Sauvegarde après chaque modification, sans délai, une écriture à la fois (la dernière version en attente est écrite quand la précédente finit) : `src/storage/saveQueue.ts`, via `saveRepertoires`
+- Chargement raté : appli en lecture seule (création, renommage, suppression et coups désactivés) avec un message qui explique pourquoi
+- Les id des répertoires sont générés avec `crypto.randomUUID()` dans le hook, hors du domaine
+- Confirmations de suppression dans la page, pas `window.confirm`
+
+- [ ] T1 — Chargement et sauvegarde automatique : `saveQueue.ts` + tests, hook `src/features/repertoires/useRepertoires.ts` (charger, créer, modifier, supprimer, statut, lecture seule si chargement raté), liste minimale (noms + création), indicateur « Enregistré / Enregistrement… / erreur », suppression de StorageDebug
+  - À tester : créer un répertoire Blancs et un Noirs, relancer `npm run tauri dev` → toujours là ; `repertoires.json` les contient ; « Enregistré » s'affiche ; avec un fichier corrompu, message + création désactivée
+- [ ] T2 — Liste complète et navigation : `RepertoireList` (sections Blancs/Noirs, renommer, supprimer avec confirmation, nom vide refusé), `openId` dans `App`, écran éditeur avec titre et bouton retour
+  - À tester : ouvrir un répertoire puis revenir ; renommer et supprimer → persistant après relance ; annuler une suppression ne supprime rien ; en lecture seule, boutons désactivés
+- [ ] T3 — Éditeur relié à l'arbre : `BoardEditor` reçoit `repertoire` + `onChange` ; état `path` ; jouer = `addMove` ; Début / ← / → (première suite) et flèches du clavier ; orientation initiale = couleur du répertoire ; ligne courante (helper pur `lineAt(root, path)` testé, réutilise `MoveList`)
+  - À tester : 1.e4 e5 2.Nf3, revenir d'un coup, 2.Bc4 → après relance les deux suites existent ; coup illégal refusé ; rejouer un coup existant ne crée pas de doublon ; un répertoire Noirs s'ouvre côté Noirs ; en lecture seule, on navigue mais on ne peut pas jouer de nouveau coup
+- [ ] T4 — Arbre des variantes et suppression de branche : helper pur pour les numéros de coup (« 1. », « 1… », d'après le FEN du parent) + tests ; `VariationTree` (ligne principale en ligne, variantes indentées, clic = aller à la position, position courante surlignée) ; « Supprimer cette branche » avec confirmation, retour au parent
+  - À tester : 2.Nf3 et 2.Bc4 apparaissent en variantes ; cliquer un coup place l'échiquier ; branche supprimée, aussi après relance ; racine impossible à supprimer
+- [ ] T5 — Finitions et merge : mise en page (échiquier à gauche, arbre à droite), états vides, saisie à la main de la Caro-Kann de docs/exemples, TODO.md, merge `j2-editor` → `main`
+  - À tester : parcours complet créer → saisir → variantes → supprimer → relancer, sans erreur dans la console
 
 ## J3 — Import et export PGN
 - [ ] Importer un PGN avec variantes dans un répertoire
@@ -69,3 +84,6 @@
 - Import d'une étude Lichess
 - Explications des coups par un LLM
 - Choisir la langue de l'interface (français ou anglais)
+- Modifier les commentaires d'un coup dans l'éditeur (le champ `comment` existe déjà pour l'import PGN)
+- Annuler / rétablir dans l'éditeur
+- Choisir la ligne principale parmi les variantes (réordonner les frères)
