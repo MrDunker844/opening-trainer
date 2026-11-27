@@ -9,7 +9,7 @@
 
 ## J1 — Échiquier et données
 - [x] Préparation : page d'exemple Tauri vidée (titre « Opening Trainer », commande greet supprimée), Vitest avec `npm run test`, dossiers src/domain, src/features et src/storage
-- [ ] Échiquier affiché, seuls les coups légaux passent
+- [x] Échiquier affiché, seuls les coups légaux passent (promotion au choix, liste SAN, recommencer, retourner)
 - [ ] Types du modèle (répertoire, nœud) dans src/domain
 - [ ] Sauvegarde et chargement d'un répertoire en JSON
 
@@ -47,8 +47,10 @@
 - PGN de test : les variantes ne portent que sur les coups adverses (un seul coup à jouer par position) ; aucune variante n'est imbriquée, prévoir ce cas dans les tests de J3
 - README.md est encore celui du modèle Tauri (à réécrire au J6)
 - Le plugin opener et le paquet @tauri-apps/api du modèle sont conservés mais pas encore utilisés (retirer opener au J6 s'il ne sert toujours pas)
-- src/domain/sanity.test.ts est un test provisoire, à supprimer dès le premier vrai test
-- L'appli n'a plus d'icône d'onglet ni de CSS ; les icônes de src-tauri/icons sont encore celles de Tauri
+- L'appli n'a plus d'icône d'onglet ; le seul CSS est celui de l'éditeur ; les icônes de src-tauri/icons sont encore celles de Tauri
+- react-chessboard 5 : les réglages passent par la prop `options`, et il n'y a pas de choix de promotion intégré (fait maison : PromotionPicker)
+- chess.js n'est importé que dans src/domain/game.ts ; chaque coup est stocké en { san, fen }, comme les futurs nœuds
+- tsconfig.json : `lib` passé à ES2022 (pour `Array.at`)
 
 ## Plus tard
 - Import d'une étude Lichess
