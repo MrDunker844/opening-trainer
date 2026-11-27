@@ -10,7 +10,7 @@
 ## J1 — Échiquier et données
 - [x] Préparation : page d'exemple Tauri vidée (titre « Opening Trainer », commande greet supprimée), Vitest avec `npm run test`, dossiers src/domain, src/features et src/storage
 - [x] Échiquier affiché, seuls les coups légaux passent (promotion au choix, liste SAN, recommencer, retourner)
-- [ ] Types du modèle (répertoire, nœud) dans src/domain
+- [x] Types du modèle (répertoire, nœud) dans src/domain : src/domain/repertoire.ts (créer, ajouter un coup, trouver un nœud, lister les lignes, supprimer une branche), sans mutation
 - [ ] Sauvegarde et chargement d'un répertoire en JSON
 
 ## J2 — Éditeur de répertoire
@@ -51,6 +51,10 @@
 - react-chessboard 5 : les réglages passent par la prop `options`, et il n'y a pas de choix de promotion intégré (fait maison : PromotionPicker)
 - chess.js n'est importé que dans src/domain/game.ts ; chaque coup est stocké en { san, fen }, comme les futurs nœuds
 - tsconfig.json : `lib` passé à ES2022 (pour `Array.at`)
+- Arbre de répertoire : un nœud est désigné par son chemin de coups SAN (`["e4", "e5"]`, racine = `[]`) ; deux frères n'ont jamais le même SAN, donc le chemin est sans ambiguïté. La racine a un SAN vide
+- `addMove` prend from/to/promotion (comme l'échiquier) et réutilise `playMove` ; l'import PGN (J3) aura besoin d'ajouter un coup à partir de son SAN
+- `createRepertoire` reçoit l'id en paramètre pour rester pure : l'appelant le génère (par ex. `crypto.randomUUID()`)
+- Les types du répertoire sont `readonly` : TypeScript refuse toute mutation de l'arbre à la compilation
 
 ## Plus tard
 - Import d'une étude Lichess
