@@ -6,15 +6,17 @@ import {
   PromotionPiece,
   sideToMove,
 } from "../../domain/game";
+import { moveNumberLabel } from "../../domain/moveNumber";
 import {
   addMove,
+  deleteBranch,
   findNode,
   lineAt,
   MovePath,
   Repertoire,
 } from "../../domain/repertoire";
-import MoveList from "./MoveList";
 import PromotionPicker from "./PromotionPicker";
+import VariationTree from "./VariationTree";
 import "./BoardEditor.css";
 
 interface PendingPromotion {
@@ -26,7 +28,7 @@ interface BoardEditorProps {
   repertoire: Repertoire;
   /** New moves are refused; moves already in the tree can still be followed. */
   readOnly: boolean;
-  /** Called with the new version of the repertoire when a move is added. */
+  /** Called with the new version of the repertoire after each change. */
   onChange: (repertoire: Repertoire) => void;
 }
 
@@ -47,9 +49,18 @@ function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
   const [orientation, setOrientation] = useState(repertoire.color);
   const [pending, setPending] = useState<PendingPromotion | null>(null);
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
   // Falls back to the root if the path no longer exists in the tree.
   const node = findNode(repertoire.root, path) ?? repertoire.root;
   const line = lineAt(repertoire.root, path) ?? newGame(repertoire.root.fen);
+
+  // The move leading to the current position, e.g. "2…Nc6" (null at the root).
+  const parent = findNode(repertoire.root, path.slice(0, -1));
+  const currentMove =
+    node !== repertoire.root && parent
+      ? moveNumberLabel(parent.fen, true) + node.san
+      : null;
 
   const firstChild = node.children[0];
   const canGoBack = path.length > 0;
@@ -58,6 +69,7 @@ function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
   function goTo(next: MovePath) {
     setPath(next);
     setPending(null);
+    setConfirmingDelete(false);
   }
 
   function goToStart() {
@@ -83,7 +95,7 @@ function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
       if (readOnly) return false;
       onChange(result.repertoire);
     }
-    setPath(result.path);
+    goTo(result.path);
     return true;
   }
 
@@ -107,6 +119,14 @@ function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
 
   function handleFlip() {
     setOrientation((value) => (value === "white" ? "black" : "white"));
+  }
+
+  function handleDelete() {
+    if (readOnly) return;
+    const next = deleteBranch(repertoire, path);
+    if (!next) return;
+    onChange(next);
+    goTo(path.slice(0, -1));
   }
 
   // Keyboard navigation. Added again after every render so that the
@@ -159,8 +179,6 @@ function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
         </p>
       )}
 
-      <MoveList game={line} />
-
       <div className="board-editor__actions">
         <button type="button" onClick={goToStart} disabled={!canGoBack}>
           Début
@@ -185,6 +203,48 @@ function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
           Retourner l'échiquier
         </button>
       </div>
+
+      <VariationTree
+        root={repertoire.root}
+        currentPath={path}
+        onSelect={goTo}
+      />
+
+      {confirmingDelete && currentMove ? (
+        // The keys make React create new buttons, so that autoFocus applies.
+        <div
+          key="confirming"
+          className="board-editor__delete"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setConfirmingDelete(false);
+          }}
+        >
+          <span>
+            Supprimer {currentMove} et toute sa suite ? C'est définitif.
+          </span>
+          <button type="button" disabled={readOnly} onClick={handleDelete}>
+            Confirmer la suppression
+          </button>
+          {/* Focused first, so that pressing Enter twice deletes nothing. */}
+          <button
+            type="button"
+            autoFocus
+            onClick={() => setConfirmingDelete(false)}
+          >
+            Annuler
+          </button>
+        </div>
+      ) : (
+        <div key="idle" className="board-editor__delete">
+          <button
+            type="button"
+            disabled={readOnly || currentMove === null}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            Supprimer cette branche
+          </button>
+        </div>
+      )}
     </div>
   );
 }

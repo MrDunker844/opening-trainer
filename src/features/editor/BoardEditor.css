@@ -19,23 +19,73 @@
   font-style: italic;
 }
 
-.move-list {
+.variation-tree {
+  /* Scrolls by itself, so a long tree does not push the page down. */
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 12px 0;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  text-align: left;
+  line-height: 1.8;
+}
+
+.variation-tree__empty {
+  margin: 0;
+  color: #666;
+}
+
+.variation-tree__move {
+  margin: 0 2px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.variation-tree__move:hover {
+  background: #e4eefc;
+}
+
+.variation-tree__move[aria-current="true"] {
+  background: #1b66c9;
+  color: #fff;
+}
+
+.variation-tree__number {
+  margin-right: 2px;
+  color: #666;
+  font-weight: 400;
+}
+
+.variation-tree__move[aria-current="true"] .variation-tree__number {
+  color: inherit;
+}
+
+/* Nested blocks add up their margins: deeper variations are further right. */
+.variation-tree__block {
+  margin: 2px 0 2px 8px;
+  padding-left: 8px;
+  border-left: 2px solid #ccc;
+}
+
+.variation-tree__line .variation-tree__move {
+  font-weight: 400;
+}
+
+.board-editor__delete {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  min-height: 24px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.move-list li {
-  display: flex;
-  gap: 6px;
-}
-
-.move-list__number {
-  color: #666;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
 }
 
 .promotion {
