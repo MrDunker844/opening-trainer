@@ -44,7 +44,7 @@ Décisions :
 - Import et export par fichier et par copier-coller ; l'export vers un fichier utilisera le plugin dialog de Tauri (T3)
 
 - [x] T1 — Logique d'import, sans interface : `playSan` (game.ts), `addMoveBySan`, `setCommentIfMissing` et `positionsWithSeveralMoves` (repertoire.ts), `importPgn` (nouveau `src/domain/pgnImport.ts`, seul à importer le parser) + tests (docs/exemples, variantes imbriquées, fusion, commentaires, roques en zéros, chaque refus)
-- [ ] T2 — Export et aller-retour (export écrit à la main ; import → export → import identique)
+- [x] T2 — Export et aller-retour, sans interface : `exportPgn` (nouveau `src/domain/pgnExport.ts`, écrit à la main) + tests (texte exact, export → import → export identique) ; message du coup nul corrigé
 - [ ] T3 — Interface : import (nouveau répertoire ou fusion) et export, par fichier et copier-coller ; plugin dialog de Tauri pour l'export vers un fichier ; afficher les positions signalées
 - [ ] T4 — Vérifications et merge `j3-pgn` → `main`
 
@@ -117,11 +117,17 @@ Décisions :
 - J3 T1 : @mliebelt/pgn-parser 1.4.19 n'est publié qu'en UMD mais marche tel quel avec Vite 8 (build et dev) et Vitest ; ses types sont fournis (`ParseTree`), le type d'un coup se déduit par `ParseTree["moves"][number]` sans importer @mliebelt/pgn-types (dépendance indirecte)
 - J3 T1 : les types du parser mentent un peu : `nag`, `commentDiag` et `gameComment` valent `null` à l'exécution quand ils sont absents ; le code les lit avec `?.` et `??`
 - J3 T1 : le parser réunit les commentaires qui se suivent ; un commentaire écrit avant « 2. » arrive dans `commentAfter` du coup précédent (pas en `commentMove`) ; `commentMove` n'apparaît qu'en début de variante. Un commentaire entre « 2. » et le coup est une erreur de syntaxe
-- J3 T1 : le parser réécrit le coup nul `--` en `Z0` (le message d'erreur affiche donc « Z0 ») ; un SAN impossible comme « Nf9 » est déjà une erreur de syntaxe ; un texte vide donne zéro partie, pas d'erreur
+- J3 T1 : le parser réécrit le coup nul `--` en `Z0` (`importPgn` le réaffiche « -- » dans son message depuis T2) ; un SAN impossible comme « Nf9 » est déjà une erreur de syntaxe ; un texte vide donne zéro partie, pas d'erreur
 - J3 T1 : `playSan` n'utilise pas `chess.move(san)` : en mode permissif chess.js accepte « -- » et choisit un coup quand le SAN est ambigu ; en mode strict il refuse une désambiguïsation superflue (« Ngf3 »). Il génère seulement les coups de la pièce nommée (`moves({ verbose: true, piece })`) et refuse s'il en reste 0 ou plus d'un
 - J3 T1 : ordre des frères à l'import : toute la ligne principale est ajoutée avant les variantes de ses coups, sinon une variante plus profonde écrite avant la suite (`2. Nf3 (2. Nf3 d6) 2... Nc6`) passerait devant
 - J3 T1 : le remplacement de `0-0` par `O-O` garde la même longueur de texte, donc les lignes et colonnes des erreurs de syntaxe restent celles du texte saisi
 - J3 T1 : le cas « erreur du parser sans position » est testé en remplaçant le parser par `vi.doMock` puis un `import()` dynamique du module
+- J3 T2 : limite du parser, non corrigée en v1 : dans « 1. e4 (1. d4) {x} * », le commentaire part sur la racine (perdu si elle en a déjà un)
+- J3 T2 : limite du parser, non corrigée en v1 : un commentaire entre deux variantes sœurs, ou à la fin d'une variante après une sous-variante, fait refuser le PGN (comportements figés dans `pgnImport.test.ts`)
+- J3 T2 : l'export n'écrit donc jamais de commentaire après une parenthèse fermante, ni entre un numéro et son coup ; un commentaire suit toujours son coup, avant les variantes
+- J3 T2 : deux séquences d'un commentaire sont modifiées à l'export, et elles ne peuvent venir que d'un commentaire « ; » importé : « } » devient « ) », et « [% » devient « [ % » (entre accolades, le parser efface la commande ou refuse le PGN)
+- J3 T2 : le parser garde tels quels entre accolades les doubles espaces, les retours à la ligne (Windows compris), « { », « ; » et la barre oblique inverse ; l'export ne coupe donc pas les lignes
+- J3 T2 : `moveNumberLabel` renvoie « … » (interface) ; l'export le remplace par « ... »
 
 ## Plus tard
 - Import d'une étude Lichess

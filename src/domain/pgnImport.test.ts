@@ -329,6 +329,39 @@ describe("importPgn refusals", () => {
   });
 });
 
+// Limits of the parser, not corrected in v1: these tests record what happens.
+describe("importPgn limits of the parser", () => {
+  it("puts a comment written after a variation of the first move on the root", () => {
+    const { repertoire } = imported(empty(), "1. e4 (1. d4) {After} *");
+
+    expect(commentAt(repertoire, [])).toBe("After");
+    expect(commentAt(repertoire, ["e4"])).toBeUndefined();
+    expect(commentAt(repertoire, ["d4"])).toBeUndefined();
+  });
+
+  it("loses that comment when the root already has one", () => {
+    const existing = deepFreeze(imported(empty(), "{Mine} 1. e4 *").repertoire);
+    const { repertoire } = imported(existing, "1. e4 (1. d4) {After} *");
+
+    expect(commentAt(repertoire, [])).toBe("Mine");
+    expect(commentAt(repertoire, ["e4"])).toBeUndefined();
+    expect(commentAt(repertoire, ["d4"])).toBeUndefined();
+  });
+
+  it.each([
+    ["between two sibling variations", "1. e4 e5 (1... c5) {x} (1... e6) *"],
+    [
+      "at the end of a variation, after a sub-variation",
+      "1. e4 e5 (1... c5 2. Nf3 (2. c3) {x}) *",
+    ],
+  ])("refuses a comment %s", (_, pgn) => {
+    const result = importPgn(empty(), pgn);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/^PGN mal formé/);
+  });
+});
+
 describe("importPgn with a parser error without location", () => {
   afterEach(() => {
     vi.doUnmock("@mliebelt/pgn-parser");
