@@ -5,6 +5,7 @@ import {
   PlayedMove,
   playSan,
   PromotionPiece,
+  Side,
   sideToMove,
 } from "./game";
 
@@ -203,12 +204,18 @@ export function setCommentIfMissing(
   return { ...repertoire, root };
 }
 
+/** The side the user plays in a repertoire of this color. */
+export function repertoireSide(color: RepertoireColor): Side {
+  return color === "white" ? "w" : "b";
+}
+
 /**
  * Positions where the repertoire's side is to move and has at least two moves
- * prepared. Training expects one move per position, so these are reported.
+ * prepared. Training accepts any of them, but they are reported at import so
+ * that an unwanted second move can be noticed.
  */
 export function positionsWithSeveralMoves(repertoire: Repertoire): MovePath[] {
-  const side = repertoire.color === "white" ? "w" : "b";
+  const side = repertoireSide(repertoire.color);
   const found: MovePath[] = [];
 
   const visit = (node: RepertoireNode, path: MovePath) => {

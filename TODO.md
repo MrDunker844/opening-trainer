@@ -57,8 +57,19 @@ Décisions :
 - [x] T4 — Vérifications et merge `j3-pgn` → `main` : tests manuels dans l'appli de bureau (liste ci-dessus) et ouverture d'un export dans une étude Lichess réussis ; nom de fichier proposé sans espaces consécutives
 
 ## J4 — Mode entraînement
-À trancher : accepter tout coup préparé quand une position en a plusieurs.
+Décisions :
+- Une ligne = un chemin de la racine à une feuille. Les lignes s'enchaînent dans un ordre aléatoire sans répétition : une ligne ne revient qu'une fois toutes les autres terminées ; un nouveau tour ne commence pas par la ligne qui vient de finir (sauf ligne unique)
+- Chaque ligne en cours a une ligne cible : le bot joue ses coups
+- Tout coup préparé est accepté. S'il quitte la cible, celle-ci devient la première ligne pas encore vue de la file qui passe par ce coup, sinon une ligne au hasard qui y passe
+- Coup légal hors répertoire = échec, nouvel essai ; après 2 échecs, la solution (coup de la cible) est donnée, et il faut jouer un coup préparé pour continuer ; le compteur repart à 0 à la position suivante. Un coup illégal ne compte pas
+- La ligne finit sur une feuille (coup du bot ou le mien) : la ligne réellement jouée est marquée vue ; la suivante démarre par une action explicite, après un message
+- Pour un répertoire Noirs, le bot commence ; un répertoire sans coup ne lance pas d'entraînement ; le hasard est injecté (`random`, `Math.random` par défaut)
+- Boutons « S'entraîner » dans la liste et dans l'éditeur
+- Solution montrée par une flèche, puis jouée par l'utilisateur
+- Le bot répond après environ 0,5 s
+- Toujours tout le répertoire en v1 ; rien n'est enregistré au J4
 
+- [x] T1 — Logique d'entraînement : `src/domain/training.ts` (`startTraining`, `playBotMove`, `playUserMove`, `nextLine`) + tests ; `moveSquares` (game.ts) et `repertoireSide` (repertoire.ts)
 - [ ] Le bot joue un coup adverse du répertoire
 - [ ] Mauvais coup refusé, nouvel essai, solution après 2 échecs
 - [ ] Fin de ligne : message et ligne suivante
@@ -147,6 +158,12 @@ Décisions :
 - J3 T3 : `BoardEditor` reçoit `sidePanel`, affiché à la place de l'arbre ; l'échiquier reste monté, la position courante est conservée
 - J3 T3 : `formatLine` est maintenant dans `moveNumber.ts` ; `insert` (useRepertoires) sert aussi à `create`
 - J3 T3 : pas de tests de composants ; l'interface a été vérifiée dans l'aperçu navigateur (copie et téléchargement interceptés)
+- J4 T1 : les nœuds ne stockent que `{ san, fen }` ; les cases de la flèche viennent de `moveSquares(fen, san)` (game.ts, SAN canonique)
+- J4 T1 : le coup du bot est une action séparée (`playBotMove`) pour que l'interface mette le délai ; une action hors tour renvoie `null` ; un coup illégal renvoie le même objet session ; une promotion sans pièce est illégale (appeler `isPromotion` avant)
+- J4 T1 : rien de dérivable n'est stocké : position = `lineAt(root, path)`, total = `listLines(root).length`, tour terminé = `line-over` avec une file vide. La session garde le répertoire tel qu'au démarrage
+- J4 T1 : à T2, appeler les actions hors des fonctions passées à `setState` (elles tirent au hasard et il faut lire l'issue du coup)
+- J4 T1 : conséquence des règles : si je choisis toujours le même coup dans une position qui en a plusieurs, les lignes des autres coups restent dans la file et le tour ne se termine pas (même après l'affichage de la solution, tout coup préparé est accepté). À observer à l'usage
+- J4 T1 : dans les tests, `random = () => 0.999` garde l'ordre des lignes (Fisher-Yates sans échange)
 
 ## Plus tard
 - Import d'une étude Lichess
