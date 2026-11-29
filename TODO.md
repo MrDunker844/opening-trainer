@@ -28,7 +28,7 @@ Décisions :
   - À tester : ouvrir un répertoire puis revenir ; renommer et supprimer → persistant après relance ; annuler une suppression ne supprime rien ; en lecture seule, boutons désactivés
 - [x] T3 — Éditeur relié à l'arbre : `BoardEditor` reçoit `repertoire` + `onChange` ; état `path` ; jouer = `addMove` ; Début / ← / → (première suite) et flèches du clavier ; orientation initiale = couleur du répertoire ; ligne courante (helper pur `lineAt(root, path)` testé, réutilise `MoveList`)
   - À tester : 1.e4 e5 2.Nf3, revenir d'un coup, 2.Bc4 → après relance les deux suites existent ; coup illégal refusé ; rejouer un coup existant ne crée pas de doublon ; un répertoire Noirs s'ouvre côté Noirs ; en lecture seule, on navigue mais on ne peut pas jouer de nouveau coup
-- [ ] T4 — Arbre des variantes et suppression de branche : helper pur pour les numéros de coup (« 1. », « 1… », d'après le FEN du parent) + tests ; `VariationTree` (ligne principale en ligne, variantes indentées, clic = aller à la position, position courante surlignée) ; « Supprimer cette branche » avec confirmation, retour au parent
+- [x] T4 — Arbre des variantes et suppression de branche : helper pur pour les numéros de coup (« 1. », « 1… », d'après le FEN du parent) + tests ; `VariationTree` (ligne principale en ligne, variantes indentées, clic = aller à la position, position courante surlignée) ; « Supprimer cette branche » avec confirmation, retour au parent
   - À tester : 2.Nf3 et 2.Bc4 apparaissent en variantes ; cliquer un coup place l'échiquier ; branche supprimée, aussi après relance ; racine impossible à supprimer
 - [ ] T5 — Finitions et merge : mise en page (échiquier à gauche, arbre à droite), états vides, saisie à la main de la Caro-Kann de docs/exemples, TODO.md, merge `j2-editor` → `main`
   - À tester : parcours complet créer → saisir → variantes → supprimer → relancer, sans erreur dans la console
@@ -93,6 +93,13 @@ Décisions :
 - T3 : `key={open.id}` sur `EditorScreen` (dans `App`) remet à zéro le chemin, l'orientation et la promotion en attente quand on change de répertoire
 - T3 : si le chemin courant n'existe plus dans l'arbre, l'éditeur retombe sur la racine (à soigner au T4 : après suppression d'une branche, aller au parent)
 - Aperçu navigateur : pour glisser une pièce avec l'outil de Claude, lire la position des cases (`[data-square="e2"]`) à chaque écran, elle bouge quand le texte au-dessus change
+- T4 : la structure affichée est calculée par `layoutTree` (domaine, pur) : une liste de coups et de blocs de variantes ; `VariationTree` ne fait que l'afficher. Le composant `Line` s'appelle lui-même pour chaque variante (rendu récursif)
+- T4 : le numéro noir (« 2… ») s'écrit au début d'une variante et à la reprise de la ligne après un bloc ; numéros lus dans le FEN du parent (`moveNumberLabel`)
+- T4 : le coup courant est gardé visible en ne réglant que `scrollTop` de la boîte de l'arbre (`scrollIntoView` pourrait aussi faire défiler la page)
+- T4 : `MoveList` supprimé (remplacé par l'arbre) ; `moveRows` reste dans `game.ts`, testé, sans utilisateur pour l'instant
+- T4 : lecture seule non retestée dans le navigateur (le bouton de suppression est désactivé par le code)
+- À faire au T5 : dans une fenêtre de 768 px de haut, titre + échiquier + arbre ne tiennent pas ensemble ; il faut faire défiler la page une fois (échiquier à gauche, arbre à droite réglera ça)
+- Dans les tests, construire les arbres avec des coups « e2e4 » via `addMove` : chercher un coup par son SAN en essayant toutes les cases est bien trop lent
 
 ## Plus tard
 - Import d'une étude Lichess
