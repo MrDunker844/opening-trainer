@@ -54,9 +54,11 @@ Décisions :
     - « Choisir un fichier » : la fenêtre filtre les `.pgn`, la zone se remplit, les accents des commentaires sont corrects ; le même fichier peut être choisi deux fois
     - Importer le fichier exporté dans un nouveau répertoire, relancer l'appli : tout est toujours là
     - Aucune erreur dans la console (clic droit → Inspecter)
-- [ ] T4 — Vérifications et merge `j3-pgn` → `main`
+- [x] T4 — Vérifications et merge `j3-pgn` → `main` : tests manuels dans l'appli de bureau (liste ci-dessus) et ouverture d'un export dans une étude Lichess réussis ; nom de fichier proposé sans espaces consécutives
 
 ## J4 — Mode entraînement
+À trancher : accepter tout coup préparé quand une position en a plusieurs.
+
 - [ ] Le bot joue un coup adverse du répertoire
 - [ ] Mauvais coup refusé, nouvel essai, solution après 2 échecs
 - [ ] Fin de ligne : message et ligne suivante
@@ -154,3 +156,4 @@ Décisions :
 - Annuler / rétablir dans l'éditeur
 - Choisir la ligne principale parmi les variantes (réordonner les frères)
 - Thème sombre (pour l'instant le thème clair est imposé, voir `src/index.css`)
+- Lire les PGN encodés en Latin-1
