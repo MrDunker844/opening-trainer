@@ -44,14 +44,14 @@ Les transpositions (même position atteinte par deux ordres de coups) sont ignor
 - React + TypeScript strict + Vite
 - chess.js : règles, coups légaux, FEN et SAN
 - react-chessboard : affichage de l'échiquier
-- Parsing PGN avec variantes : chessops (à confirmer au jalon PGN)
+- Parsing PGN avec variantes : @mliebelt/pgn-parser (Apache-2.0), importé uniquement dans src/domain/pgnImport.ts ; export PGN écrit à la main
 - ts-fsrs : algorithme de répétition espacée
 - Stockage : plugin Tauri (store ou fs), fichier JSON
 - Tests : Vitest pour la logique
 
 ## Architecture
 - src/domain/ : logique pure, sans React ni Tauri (arbre de répertoire, choix de ligne, révisions), testée avec Vitest
-- src/features/ : repertoires/, editor/, training/
+- src/features/ : repertoires/, editor/, pgn/, training/
 - src/storage/ : seule couche qui parle à Tauri ; repli localStorage pour développer dans le navigateur
 - src-tauri/ : Rust, n'y toucher que si nécessaire
 - Modèle : un répertoire = { id, nom, couleur, racine } ; un nœud = { san, fen, enfants[], commentaire? } ; une carte de révision par nœud où c'est à l'utilisateur de jouer

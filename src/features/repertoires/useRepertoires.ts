@@ -24,6 +24,11 @@ export interface RepertoiresState {
   readonly saveStatus: SaveStatus;
   /** Returns the new repertoire, or null if read-only or the name is empty. */
   create(name: string, color: RepertoireColor): Repertoire | null;
+  /**
+   * Adds a repertoire built elsewhere (an import) and gives it a new id.
+   * Returns it as added, or null if read-only or the name is empty.
+   */
+  insert(repertoire: Repertoire): Repertoire | null;
   /** Replaces the repertoire that has the same id. */
   update(repertoire: Repertoire): void;
   remove(id: string): void;
@@ -66,16 +71,24 @@ export function useRepertoires(): RepertoiresState {
 
   const readOnly = load.kind !== "ready";
 
-  const create = useCallback(
-    (name: string, color: RepertoireColor) => {
-      const trimmed = name.trim();
-      if (readOnly || trimmed === "") return null;
-      // The id is generated here, outside the pure domain functions.
-      const repertoire = createRepertoire(crypto.randomUUID(), trimmed, color);
-      setRepertoires((list) => [...list, repertoire]);
-      return repertoire;
+  const insert = useCallback(
+    (repertoire: Repertoire) => {
+      const name = repertoire.name.trim();
+      if (readOnly || name === "") return null;
+      // The id is generated here, outside the pure domain functions, and
+      // before setRepertoires, whose function React may call twice.
+      const added = { ...repertoire, id: crypto.randomUUID(), name };
+      setRepertoires((list) => [...list, added]);
+      return added;
     },
     [readOnly],
+  );
+
+  const create = useCallback(
+    // The empty id is replaced by insert.
+    (name: string, color: RepertoireColor) =>
+      insert(createRepertoire("", name, color)),
+    [insert],
   );
 
   const update = useCallback(
@@ -96,5 +109,14 @@ export function useRepertoires(): RepertoiresState {
     [readOnly],
   );
 
-  return { repertoires, load, readOnly, saveStatus, create, update, remove };
+  return {
+    repertoires,
+    load,
+    readOnly,
+    saveStatus,
+    create,
+    insert,
+    update,
+    remove,
+  };
 }

@@ -1,6 +1,7 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import type { Repertoire, RepertoireColor } from "../../domain/repertoire";
 import { COLOR_LABELS, COLORS } from "./colorLabels";
+import NewRepertoireImport from "./NewRepertoireImport";
 import RepertoireItem from "./RepertoireItem";
 import "./repertoires.css";
 
@@ -8,6 +9,7 @@ interface RepertoireListProps {
   repertoires: readonly Repertoire[];
   readOnly: boolean;
   onCreate: (name: string, color: RepertoireColor) => void;
+  onInsert: (repertoire: Repertoire) => Repertoire | null;
   onOpen: (id: string) => void;
   onUpdate: (repertoire: Repertoire) => void;
   onRemove: (id: string) => void;
@@ -17,6 +19,7 @@ function RepertoireList({
   repertoires,
   readOnly,
   onCreate,
+  onInsert,
   onOpen,
   onUpdate,
   onRemove,
@@ -24,6 +27,14 @@ function RepertoireList({
   const [name, setName] = useState("");
   const [color, setColor] = useState<RepertoireColor>("white");
   const canCreate = !readOnly && name.trim() !== "";
+  const [importing, setImporting] = useState(false);
+  const importButton = useRef<HTMLButtonElement>(null);
+
+  function closeImport() {
+    setImporting(false);
+    // The focus was in the panel, which disappears.
+    importButton.current?.focus();
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,6 +105,25 @@ function RepertoireList({
           </button>
         </fieldset>
       </form>
+
+      <button
+        ref={importButton}
+        type="button"
+        aria-expanded={importing}
+        disabled={readOnly}
+        onClick={() => (importing ? closeImport() : setImporting(true))}
+      >
+        Importer un PGN
+      </button>
+      {importing && !readOnly && (
+        <div className="repertoire-list__import">
+          <NewRepertoireImport
+            onInsert={onInsert}
+            onOpen={onOpen}
+            onClose={closeImport}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Chessboard, PieceDropHandlerArgs } from "react-chessboard";
 import {
   isPromotion,
@@ -30,6 +30,8 @@ interface BoardEditorProps {
   readOnly: boolean;
   /** Called with the new version of the repertoire after each change. */
   onChange: (repertoire: Repertoire) => void;
+  /** When given, shown instead of the variation tree and its actions. */
+  sidePanel?: ReactNode;
 }
 
 /** True when the key is typed into a field (a name, for example). */
@@ -43,13 +45,21 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
-function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
+function BoardEditor({
+  repertoire,
+  readOnly,
+  onChange,
+  sidePanel,
+}: BoardEditorProps) {
   // Only the path is kept here: the position is always read from the tree.
   const [path, setPath] = useState<MovePath>([]);
   const [orientation, setOrientation] = useState(repertoire.color);
   const [pending, setPending] = useState<PendingPromotion | null>(null);
 
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // A side panel drops a pending confirmation: coming back, it would take the
+  // focus. (React allows setting a component's own state while rendering.)
+  if (sidePanel && confirmingDelete) setConfirmingDelete(false);
 
   // Falls back to the root if the path no longer exists in the tree.
   const node = findNode(repertoire.root, path) ?? repertoire.root;
@@ -208,46 +218,50 @@ function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
             </p>
           )}
 
-          <VariationTree
-            root={repertoire.root}
-            currentPath={path}
-            onSelect={goTo}
-          />
+          {sidePanel ?? (
+            <>
+              <VariationTree
+                root={repertoire.root}
+                currentPath={path}
+                onSelect={goTo}
+              />
 
-          {confirmingDelete && currentMove ? (
-            // The keys make React create new buttons, so that autoFocus applies.
-            <div
-              key="confirming"
-              className="board-editor__delete"
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setConfirmingDelete(false);
-              }}
-            >
-              <span>
-                Supprimer {currentMove} et toute sa suite ? C'est définitif.
-              </span>
-              <button type="button" disabled={readOnly} onClick={handleDelete}>
-                Confirmer la suppression
-              </button>
-              {/* Focused first, so that pressing Enter twice deletes nothing. */}
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setConfirmingDelete(false)}
-              >
-                Annuler
-              </button>
-            </div>
-          ) : (
-            <div key="idle" className="board-editor__delete">
-              <button
-                type="button"
-                disabled={readOnly || currentMove === null}
-                onClick={() => setConfirmingDelete(true)}
-              >
-                Supprimer cette branche
-              </button>
-            </div>
+              {confirmingDelete && currentMove ? (
+                // The keys make React create new buttons, so that autoFocus applies.
+                <div
+                  key="confirming"
+                  className="board-editor__delete"
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setConfirmingDelete(false);
+                  }}
+                >
+                  <span>
+                    Supprimer {currentMove} et toute sa suite ? C'est définitif.
+                  </span>
+                  <button type="button" disabled={readOnly} onClick={handleDelete}>
+                    Confirmer la suppression
+                  </button>
+                  {/* Focused first, so that pressing Enter twice deletes nothing. */}
+                  <button
+                    type="button"
+                    autoFocus
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    Annuler
+                  </button>
+                </div>
+              ) : (
+                <div key="idle" className="board-editor__delete">
+                  <button
+                    type="button"
+                    disabled={readOnly || currentMove === null}
+                    onClick={() => setConfirmingDelete(true)}
+                  >
+                    Supprimer cette branche
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

@@ -1,4 +1,12 @@
-import { Game, newGame, playMove, PromotionPiece } from "./game";
+import {
+  Game,
+  newGame,
+  playMove,
+  PlayedMove,
+  playSan,
+  PromotionPiece,
+  sideToMove,
+} from "./game";
 
 export type RepertoireColor = "white" | "black";
 
@@ -119,10 +127,37 @@ export function addMove(
   to: string,
   promotion?: PromotionPiece,
 ): AddMoveResult | null {
+  return addPlayedMove(repertoire, path, (fen) =>
+    playMove(newGame(fen), from, to, promotion)?.moves[0] ?? null,
+  );
+}
+
+/**
+ * Same as `addMove`, with the move written in SAN (as in a PGN).
+ * Returns null if the path does not exist or the move is illegal or ambiguous.
+ */
+export function addMoveBySan(
+  repertoire: Repertoire,
+  path: MovePath,
+  san: string,
+): AddMoveResult | null {
+  return addPlayedMove(repertoire, path, (fen) => playSan(fen, san));
+}
+
+/**
+ * Shared by `addMove` and `addMoveBySan`: `play` turns the parent position
+ * into the move played from it (or null if it is illegal). A move already
+ * present is found by its canonical SAN and never duplicated.
+ */
+function addPlayedMove(
+  repertoire: Repertoire,
+  path: MovePath,
+  play: (fen: string) => PlayedMove | null,
+): AddMoveResult | null {
   const parent = findNode(repertoire.root, path);
   if (!parent) return null;
 
-  const played = playMove(newGame(parent.fen), from, to, promotion)?.moves[0];
+  const played = play(parent.fen);
   if (!played) return null;
 
   const childPath = [...path, played.san];
@@ -140,6 +175,51 @@ export function addMove(
   if (!root) return null;
 
   return { repertoire: { ...repertoire, root }, path: childPath };
+}
+
+/**
+ * Gives a comment to the node at `path` if it has none yet.
+ * The comment is trimmed. The repertoire is returned unchanged if the comment
+ * is empty or the node already has a comment (an existing comment is kept).
+ * Returns null if the path does not exist.
+ */
+export function setCommentIfMissing(
+  repertoire: Repertoire,
+  path: MovePath,
+  comment: string,
+): Repertoire | null {
+  const node = findNode(repertoire.root, path);
+  if (!node) return null;
+
+  const trimmed = comment.trim();
+  if (trimmed === "" || (node.comment ?? "") !== "") return repertoire;
+
+  const root = updateAt(repertoire.root, path, (target) => ({
+    ...target,
+    comment: trimmed,
+  }));
+  if (!root) return null;
+
+  return { ...repertoire, root };
+}
+
+/**
+ * Positions where the repertoire's side is to move and has at least two moves
+ * prepared. Training expects one move per position, so these are reported.
+ */
+export function positionsWithSeveralMoves(repertoire: Repertoire): MovePath[] {
+  const side = repertoire.color === "white" ? "w" : "b";
+  const found: MovePath[] = [];
+
+  const visit = (node: RepertoireNode, path: MovePath) => {
+    if (node.children.length >= 2 && sideToMove(newGame(node.fen)) === side) {
+      found.push(path);
+    }
+    for (const child of node.children) visit(child, [...path, child.san]);
+  };
+  visit(repertoire.root, []);
+
+  return found;
 }
 
 /** Every line from the root to a leaf, in the order the moves were added. */

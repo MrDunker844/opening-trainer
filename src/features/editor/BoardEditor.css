@@ -26,6 +26,35 @@
   color: var(--color-muted);
 }
 
+.editor-screen__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Wide window: the header stays on one line, whose height the board size relies
+   on. Only the name gives way, cut with "…". */
+@media (min-width: 680px) {
+  .editor-screen__header {
+    flex-wrap: nowrap;
+  }
+
+  .editor-screen__header > button,
+  .editor-screen__header p,
+  .editor-screen__tools {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .editor-screen__header h2 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .board-editor {
   /* Follows the window height so that everything fits without scrolling the
      page, but never below 360px: a low window scrolls instead. The 140px are

@@ -34,11 +34,31 @@ Décisions :
   - À tester : parcours complet créer → saisir → variantes → supprimer → relancer, sans erreur dans la console
 
 ## J3 — Import et export PGN
-- [ ] Importer un PGN avec variantes dans un répertoire
-- [ ] Exporter un répertoire en PGN
-- [ ] Tests Vitest sur les PGN de docs/exemples
+Décisions :
+- Parser : @mliebelt/pgn-parser (Apache-2.0). chessops est écarté : sa licence GPL-3.0-or-later ne convient pas à ce repo MIT. L'export sera écrit à la main (T2)
+- Import dans un nouveau répertoire (nom et couleur choisis) ou fusion dans un répertoire existant
+- Plusieurs parties dans un PGN : toutes fusionnées dans le même répertoire
+- Coup illégal ou ambigu, PGN mal formé, PGN sans aucun coup, position de départ personnalisée ou variante d'échecs : tout l'import est refusé avec un message, rien n'est modifié
+- Plusieurs coups pour moi dans une même position : accepté et signalé
+- Commentaires conservés ; annotations (!, ?, $n) et flèches abandonnées
+- Import et export par fichier et par copier-coller ; l'export vers un fichier utilisera le plugin dialog de Tauri (T3)
+
+- [x] T1 — Logique d'import, sans interface : `playSan` (game.ts), `addMoveBySan`, `setCommentIfMissing` et `positionsWithSeveralMoves` (repertoire.ts), `importPgn` (nouveau `src/domain/pgnImport.ts`, seul à importer le parser) + tests (docs/exemples, variantes imbriquées, fusion, commentaires, roques en zéros, chaque refus)
+- [x] T2 — Export et aller-retour, sans interface : `exportPgn` (nouveau `src/domain/pgnExport.ts`, écrit à la main) + tests (texte exact, export → import → export identique) ; message du coup nul corrigé
+- [x] T3 — Interface : import (nouveau répertoire depuis la liste, fusion depuis l'éditeur) par collage ou fichier `.pgn`, compte rendu avec les positions à plusieurs coups ; export (copier, enregistrer dans un fichier avec le plugin dialog). Panneaux dans `src/features/pgn/`, enregistrement dans `src/storage/pgnFile.ts`
+  - À tester dans l'appli de bureau (`npm run tauri dev`) :
+    - « Exporter en PGN » puis « Enregistrer dans un fichier » : la fenêtre propose le nom du répertoire en `.pgn` ; « Annuler » ne crée rien et n'affiche rien
+    - Enregistrer hors du dossier de l'appli (Bureau, Documents) : « Fichier enregistré. », le fichier s'ouvre avec le bon texte ; recommencer sur le même fichier pour le remplacer
+    - Un nom avec des accents ou des caractères interdits (`Défense : "Caro"`) donne un nom de fichier correct
+    - « Copier » puis coller dans le Bloc-notes
+    - « Choisir un fichier » : la fenêtre filtre les `.pgn`, la zone se remplit, les accents des commentaires sont corrects ; le même fichier peut être choisi deux fois
+    - Importer le fichier exporté dans un nouveau répertoire, relancer l'appli : tout est toujours là
+    - Aucune erreur dans la console (clic droit → Inspecter)
+- [x] T4 — Vérifications et merge `j3-pgn` → `main` : tests manuels dans l'appli de bureau (liste ci-dessus) et ouverture d'un export dans une étude Lichess réussis ; nom de fichier proposé sans espaces consécutives
 
 ## J4 — Mode entraînement
+À trancher : accepter tout coup préparé quand une position en a plusieurs.
+
 - [ ] Le bot joue un coup adverse du répertoire
 - [ ] Mauvais coup refusé, nouvel essai, solution après 2 échecs
 - [ ] Fin de ligne : message et ligne suivante
@@ -104,6 +124,29 @@ Décisions :
 - T5 : `PromotionPicker` utilise `scrollIntoView({ block: "nearest" })` pour se montrer en entier dans une fenêtre très basse
 - T5 : pendant le chargement, `App` n'affiche ni liste ni éditeur ; après un chargement raté, pas de message « aucun répertoire » (mode non retesté dans le navigateur)
 - Dans les tests, construire les arbres avec des coups « e2e4 » via `addMove` : chercher un coup par son SAN en essayant toutes les cases est bien trop lent
+- J3 T1 : @mliebelt/pgn-parser 1.4.19 n'est publié qu'en UMD mais marche tel quel avec Vite 8 (build et dev) et Vitest ; ses types sont fournis (`ParseTree`), le type d'un coup se déduit par `ParseTree["moves"][number]` sans importer @mliebelt/pgn-types (dépendance indirecte)
+- J3 T1 : les types du parser mentent un peu : `nag`, `commentDiag` et `gameComment` valent `null` à l'exécution quand ils sont absents ; le code les lit avec `?.` et `??`
+- J3 T1 : le parser réunit les commentaires qui se suivent ; un commentaire écrit avant « 2. » arrive dans `commentAfter` du coup précédent (pas en `commentMove`) ; `commentMove` n'apparaît qu'en début de variante. Un commentaire entre « 2. » et le coup est une erreur de syntaxe
+- J3 T1 : le parser réécrit le coup nul `--` en `Z0` (`importPgn` le réaffiche « -- » dans son message depuis T2) ; un SAN impossible comme « Nf9 » est déjà une erreur de syntaxe ; un texte vide donne zéro partie, pas d'erreur
+- J3 T1 : `playSan` n'utilise pas `chess.move(san)` : en mode permissif chess.js accepte « -- » et choisit un coup quand le SAN est ambigu ; en mode strict il refuse une désambiguïsation superflue (« Ngf3 »). Il génère seulement les coups de la pièce nommée (`moves({ verbose: true, piece })`) et refuse s'il en reste 0 ou plus d'un
+- J3 T1 : ordre des frères à l'import : toute la ligne principale est ajoutée avant les variantes de ses coups, sinon une variante plus profonde écrite avant la suite (`2. Nf3 (2. Nf3 d6) 2... Nc6`) passerait devant
+- J3 T1 : le remplacement de `0-0` par `O-O` garde la même longueur de texte, donc les lignes et colonnes des erreurs de syntaxe restent celles du texte saisi
+- J3 T1 : le cas « erreur du parser sans position » est testé en remplaçant le parser par `vi.doMock` puis un `import()` dynamique du module
+- J3 T2 : limite du parser, non corrigée en v1 : dans « 1. e4 (1. d4) {x} * », le commentaire part sur la racine (perdu si elle en a déjà un)
+- J3 T2 : limite du parser, non corrigée en v1 : un commentaire entre deux variantes sœurs, ou à la fin d'une variante après une sous-variante, fait refuser le PGN (comportements figés dans `pgnImport.test.ts`)
+- J3 T2 : l'export n'écrit donc jamais de commentaire après une parenthèse fermante, ni entre un numéro et son coup ; un commentaire suit toujours son coup, avant les variantes
+- J3 T2 : deux séquences d'un commentaire sont modifiées à l'export, et elles ne peuvent venir que d'un commentaire « ; » importé : « } » devient « ) », et « [% » devient « [ % » (entre accolades, le parser efface la commande ou refuse le PGN)
+- J3 T2 : le parser garde tels quels entre accolades les doubles espaces, les retours à la ligne (Windows compris), « { », « ; » et la barre oblique inverse ; l'export ne coupe donc pas les lignes
+- J3 T2 : `moveNumberLabel` renvoie « … » (interface) ; l'export le remplace par « ... »
+- J3 T3 : plugin dialog ajouté, seul `dialog:allow-save` est autorisé. La portée fs reste `$APPDATA` : `save()` autorise en plus le fichier choisi, jusqu'à la fermeture de l'appli
+- J3 T3 : `file.text()` lit en UTF-8 : les accents d'un PGN écrit en Latin-1 (vieux logiciels) seraient abîmés dans les commentaires
+- J3 T3 : un `input type="file"` ne signale pas deux fois le même fichier : sa valeur est vidée après chaque choix
+- J3 T3 : après un import réussi, le formulaire est remplacé par le compte rendu : le même PGN ne peut pas créer deux répertoires par un double clic
+- J3 T3 : dans le navigateur, l'enregistrement est un téléchargement dont l'appli ignore la suite (« Téléchargement lancé. »)
+- J3 T3 : dès 680 px, l'en-tête de l'éditeur ne passe plus à la ligne (le nom est coupé par « … ») : sa hauteur fait partie des 140 px de `BoardEditor.css`
+- J3 T3 : `BoardEditor` reçoit `sidePanel`, affiché à la place de l'arbre ; l'échiquier reste monté, la position courante est conservée
+- J3 T3 : `formatLine` est maintenant dans `moveNumber.ts` ; `insert` (useRepertoires) sert aussi à `create`
+- J3 T3 : pas de tests de composants ; l'interface a été vérifiée dans l'aperçu navigateur (copie et téléchargement interceptés)
 
 ## Plus tard
 - Import d'une étude Lichess
@@ -113,3 +156,4 @@ Décisions :
 - Annuler / rétablir dans l'éditeur
 - Choisir la ligne principale parmi les variantes (réordonner les frères)
 - Thème sombre (pour l'instant le thème clair est imposé, voir `src/index.css`)
+- Lire les PGN encodés en Latin-1

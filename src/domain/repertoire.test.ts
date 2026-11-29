@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import { PromotionPiece } from "./game";
 import {
   addMove,
+  addMoveBySan,
   createRepertoire,
   deleteBranch,
   findNode,
   lineAt,
   listLines,
   MovePath,
+  positionsWithSeveralMoves,
   renameRepertoire,
   Repertoire,
+  setCommentIfMissing,
 } from "./repertoire";
 
 type MoveInput = [from: string, to: string, promotion?: PromotionPiece];
@@ -143,6 +146,73 @@ describe("addMove", () => {
   it("rejects a path that does not exist", () => {
     expect(addMove(sample(), ["d4"], "d7", "d5")).toBeNull();
     expect(addMove(sample(), ["e4", "e5", "Bc4"], "g8", "f6")).toBeNull();
+  });
+});
+
+describe("addMoveBySan", () => {
+  it("adds the same node as addMove", () => {
+    const bySan = addMoveBySan(sample(), ["e4", "e5"], "Bc4");
+    const bySquares = addMove(sample(), ["e4", "e5"], "f1", "c4");
+
+    expect(bySan).toEqual(bySquares);
+  });
+
+  it("reuses a move already present, matched by its canonical SAN", () => {
+    const repertoire = sample();
+    const result = addMoveBySan(repertoire, ["e4", "e5"], "Ngf3");
+
+    expect(result?.repertoire).toBe(repertoire);
+    expect(result?.path).toEqual(["e4", "e5", "Nf3"]);
+  });
+
+  it("rejects an illegal move and a path that does not exist", () => {
+    expect(addMoveBySan(sample(), ["e4"], "e4")).toBeNull();
+    expect(addMoveBySan(sample(), ["d4"], "d5")).toBeNull();
+  });
+});
+
+describe("setCommentIfMissing", () => {
+  it("sets a trimmed comment on the node, the root included", () => {
+    const onMove = setCommentIfMissing(sample(), ["e4", "c5"], "  Sicilian ");
+    const onRoot = setCommentIfMissing(sample(), [], "Start");
+
+    expect(findNode(onMove!.root, ["e4", "c5"])?.comment).toBe("Sicilian");
+    expect(onRoot?.root.comment).toBe("Start");
+  });
+
+  it("keeps an existing comment", () => {
+    const first = setCommentIfMissing(sample(), ["e4"], "Best by test")!;
+    const second = setCommentIfMissing(first, ["e4"], "Other");
+
+    expect(second).toBe(first);
+  });
+
+  it("ignores an empty comment", () => {
+    const repertoire = sample();
+
+    expect(setCommentIfMissing(repertoire, ["e4"], "   ")).toBe(repertoire);
+  });
+
+  it("returns null for a path that does not exist", () => {
+    expect(setCommentIfMissing(sample(), ["d4"], "x")).toBeNull();
+  });
+});
+
+describe("positionsWithSeveralMoves", () => {
+  it("ignores several moves for the opponent", () => {
+    // 1... e5 and 1... c5 are Black moves in a White repertoire.
+    expect(positionsWithSeveralMoves(sample())).toEqual([]);
+  });
+
+  it("lists the positions where the repertoire's side has two moves", () => {
+    const white = addLine(sample(), ["e4", "e5"], ["f1", "c4"]);
+    const black = { ...sample(), color: "black" as const };
+
+    expect(positionsWithSeveralMoves(white)).toEqual([["e4", "e5"]]);
+    expect(positionsWithSeveralMoves(black)).toEqual([
+      ["e4"],
+      ["e4", "e5", "Nf3"],
+    ]);
   });
 });
 

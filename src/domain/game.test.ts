@@ -6,6 +6,7 @@ import {
   moveRows,
   newGame,
   playMove,
+  playSan,
   PromotionPiece,
   sideToMove,
 } from "./game";
@@ -104,6 +105,87 @@ describe("promotion", () => {
     const game = play(newGame(PROMOTION_FEN), ["a7", "a8", piece]);
 
     expect(game.moves[0].san).toBe(san);
+  });
+});
+
+describe("playSan", () => {
+  const START = newGame().startFen;
+  const afterE4D5 = currentFen(play(newGame(), ["e2", "e4"], ["d7", "d5"]));
+
+  it("plays a move and returns its canonical SAN and the new FEN", () => {
+    expect(playSan(START, "e4")).toEqual(play(newGame(), ["e2", "e4"]).moves[0]);
+    expect(playSan(START, "Nf3")?.san).toBe("Nf3");
+  });
+
+  it("plays a pawn capture", () => {
+    expect(playSan(afterE4D5, "exd5")?.san).toBe("exd5");
+  });
+
+  it("refuses a pawn capture written without its file", () => {
+    expect(playSan(afterE4D5, "d5")).toBeNull();
+    expect(playSan(afterE4D5, "xd5")).toBeNull();
+  });
+
+  it('reads "e4" as a pawn move when another piece can also go to e4', () => {
+    // Pawn on e2 and knight on c3: both can reach e4.
+    const fen = "4k3/8/8/8/8/2N5/4P3/4K3 w - - 0 1";
+
+    expect(playSan(fen, "e4")?.fen).toBe("4k3/8/8/8/4P3/2N5/8/4K3 b - - 0 1");
+    expect(playSan(fen, "Ne4")?.fen).toBe("4k3/8/8/8/4N3/8/4P3/4K3 b - - 1 1");
+  });
+
+  it.each(["O-O", "O-O-O"])("plays castling %s", (san) => {
+    expect(playSan("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", san)?.san).toBe(san);
+  });
+
+  it("refuses castling when it is not allowed", () => {
+    expect(playSan(START, "O-O")).toBeNull();
+  });
+
+  it.each(["a8=Q", "a8Q", "a8=Q+"])("plays the promotion %s", (san) => {
+    expect(playSan(PROMOTION_FEN, san)?.san).toBe("a8=Q+");
+  });
+
+  it("refuses a promotion without a piece", () => {
+    expect(playSan(PROMOTION_FEN, "a8")).toBeNull();
+  });
+
+  it("ignores check and annotation marks", () => {
+    expect(playSan(START, "e4!?")?.san).toBe("e4");
+    expect(playSan(START, "Nf3+")?.san).toBe("Nf3");
+  });
+
+  describe("disambiguation", () => {
+    // White knights on b1 and b3 can both go to d2.
+    const fen = "4k3/8/8/8/8/1N6/8/1N2K3 w - - 0 1";
+
+    it("refuses an ambiguous move", () => {
+      expect(playSan(fen, "Nd2")).toBeNull();
+    });
+
+    it("refuses a disambiguation that is not enough", () => {
+      expect(playSan(fen, "Nbd2")).toBeNull();
+    });
+
+    it("accepts a disambiguation by rank", () => {
+      expect(playSan(fen, "N1d2")?.san).toBe("N1d2");
+    });
+
+    it("accepts a disambiguation that is not needed", () => {
+      expect(playSan(START, "Ngf3")?.san).toBe("Nf3");
+      expect(playSan(START, "Ng1f3")?.san).toBe("Nf3");
+    });
+  });
+
+  it.each(["e5", "Nf6", "Ke2", "Bc4", "Qh5", "e9", "hello", ""])(
+    "refuses the illegal or invalid move %j",
+    (san) => {
+      expect(playSan(START, san)).toBeNull();
+    },
+  );
+
+  it.each(["--", "Z0"])("refuses the null move %s", (san) => {
+    expect(playSan(START, san)).toBeNull();
   });
 });
 
