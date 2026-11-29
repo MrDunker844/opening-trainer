@@ -30,7 +30,7 @@ Décisions :
   - À tester : 1.e4 e5 2.Nf3, revenir d'un coup, 2.Bc4 → après relance les deux suites existent ; coup illégal refusé ; rejouer un coup existant ne crée pas de doublon ; un répertoire Noirs s'ouvre côté Noirs ; en lecture seule, on navigue mais on ne peut pas jouer de nouveau coup
 - [x] T4 — Arbre des variantes et suppression de branche : helper pur pour les numéros de coup (« 1. », « 1… », d'après le FEN du parent) + tests ; `VariationTree` (ligne principale en ligne, variantes indentées, clic = aller à la position, position courante surlignée) ; « Supprimer cette branche » avec confirmation, retour au parent
   - À tester : 2.Nf3 et 2.Bc4 apparaissent en variantes ; cliquer un coup place l'échiquier ; branche supprimée, aussi après relance ; racine impossible à supprimer
-- [ ] T5 — Finitions et merge : mise en page (échiquier à gauche, arbre à droite), états vides, saisie à la main de la Caro-Kann de docs/exemples, TODO.md, merge `j2-editor` → `main`
+- [x] T5 — Finitions et merge : mise en page (échiquier à gauche, arbre à droite), états vides, saisie à la main de la Caro-Kann de docs/exemples, TODO.md, merge `j2-editor` → `main`
   - À tester : parcours complet créer → saisir → variantes → supprimer → relancer, sans erreur dans la console
 
 ## J3 — Import et export PGN
@@ -62,7 +62,7 @@ Décisions :
 - PGN de test : les variantes ne portent que sur les coups adverses (un seul coup à jouer par position) ; aucune variante n'est imbriquée, prévoir ce cas dans les tests de J3
 - README.md est encore celui du modèle Tauri (à réécrire au J6)
 - Le plugin opener du modèle est conservé mais pas encore utilisé (le retirer au J6 s'il ne sert toujours pas) ; @tauri-apps/api sert depuis le stockage (`isTauri`, chemins)
-- L'appli n'a plus d'icône d'onglet ; le seul CSS est celui de l'éditeur ; les icônes de src-tauri/icons sont encore celles de Tauri
+- L'appli n'a plus d'icône d'onglet ; les icônes de src-tauri/icons sont encore celles de Tauri
 - react-chessboard 5 : les réglages passent par la prop `options`, et il n'y a pas de choix de promotion intégré (fait maison : PromotionPicker)
 - chess.js n'est importé que dans src/domain/game.ts ; chaque coup est stocké en { san, fen }, comme les futurs nœuds
 - tsconfig.json : `lib` passé à ES2022 (pour `Array.at`)
@@ -79,7 +79,7 @@ Décisions :
 - StorageDebug retiré au J2 (T1) ; il est remplacé par `useRepertoires`, `RepertoireList` et `StorageStatus`
 - `useRepertoires` sauvegarde dans un effet qui surveille la liste : chaque nouvelle version est envoyée à la file, sauf celle qui vient d'être chargée (repérée par identité). Pas d'effet de bord dans les fonctions passées à `setState` (React les appelle deux fois en StrictMode), d'où l'id généré avant `setRepertoires`
 - `createSaveQueue` est générique et indépendante de Tauri (testée avec une fausse sauvegarde dont on termine les écritures à la main). Statut « Enregistré » seulement à la fin d'une série d'écritures ; une erreur est retentée à la modification suivante
-- Dans l'aperçu navigateur en thème sombre, le fond est sombre et certains textes gris se lisent mal : définir les couleurs de la page au T5
+- T5 : les couleurs sont des variables CSS dans `src/index.css`, avec `color-scheme: light` pour que boutons et champs restent clairs sous un thème système sombre
 - `npm run tauri add <plugin>` ajoute la dépendance Cargo et npm, l'init dans lib.rs et `<plugin>:default` dans la capability (à restreindre ensuite)
 - .claude/launch.json (non commité) lance `npm run dev` pour l'aperçu navigateur de Claude
 - T2 : `renameRepertoire` (domaine) retire les espaces et renvoie `null` pour un nom vide ; la liste s'en sert à la fois pour désactiver « Enregistrer » et pour produire la nouvelle version passée à `update`
@@ -98,7 +98,11 @@ Décisions :
 - T4 : le coup courant est gardé visible en ne réglant que `scrollTop` de la boîte de l'arbre (`scrollIntoView` pourrait aussi faire défiler la page)
 - T4 : `MoveList` supprimé (remplacé par l'arbre) ; `moveRows` reste dans `game.ts`, testé, sans utilisateur pour l'instant
 - T4 : lecture seule non retestée dans le navigateur (le bouton de suppression est désactivé par le code)
-- À faire au T5 : dans une fenêtre de 768 px de haut, titre + échiquier + arbre ne tiennent pas ensemble ; il faut faire défiler la page une fois (échiquier à gauche, arbre à droite réglera ça)
+- T5 : éditeur en grille à deux colonnes, une seule sous 680 px. L'échiquier suit la hauteur de la fenêtre entre 360 et 480 px (les 140 px retirés dans `BoardEditor.css` sont à revoir si l'en-tête change) ; en dessous, la page défile
+- T5 : pour qu'un long arbre n'allonge pas la page, le contenu de la colonne de droite est en `position: absolute` : il remplit la hauteur donnée par la grille sans y contribuer
+- T5 : un `ResizeObserver` dans `VariationTree` garde le coup courant visible quand la boîte change de taille (fenêtre, confirmation de suppression)
+- T5 : `PromotionPicker` utilise `scrollIntoView({ block: "nearest" })` pour se montrer en entier dans une fenêtre très basse
+- T5 : pendant le chargement, `App` n'affiche ni liste ni éditeur ; après un chargement raté, pas de message « aucun répertoire » (mode non retesté dans le navigateur)
 - Dans les tests, construire les arbres avec des coups « e2e4 » via `addMove` : chercher un coup par son SAN en essayant toutes les cases est bien trop lent
 
 ## Plus tard
@@ -108,3 +112,4 @@ Décisions :
 - Modifier les commentaires d'un coup dans l'éditeur (le champ `comment` existe déjà pour l'import PGN)
 - Annuler / rétablir dans l'éditeur
 - Choisir la ligne principale parmi les variantes (réordonner les frères)
+- Thème sombre (pour l'instant le thème clair est imposé, voir `src/index.css`)
