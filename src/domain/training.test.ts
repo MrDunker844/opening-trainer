@@ -10,9 +10,11 @@ import {
   RepertoireColor,
 } from "./repertoire";
 import {
+  FAILURES_BEFORE_SOLUTION,
   nextLine,
   playBotMove,
   playUserMove,
+  roundProgress,
   startTraining,
   TrainingSession,
   UserMoveResult,
@@ -172,6 +174,7 @@ describe("startTraining", () => {
       phase: "user",
       failures: 0,
       solution: null,
+      newRound: false,
     });
   });
 
@@ -309,7 +312,7 @@ describe("a wrong move", () => {
       session = user(session, move).session;
     }
 
-    expect(session.failures).toBe(3);
+    expect(session.failures).toBe(FAILURES_BEFORE_SOLUTION + 1);
     expect(session.solution).toEqual({ san: "e4", from: "e2", to: "e4" });
   });
 
@@ -402,7 +405,77 @@ describe("the end of a line", () => {
       phase: "user",
       failures: 0,
       solution: null,
+      newRound: false,
     });
+  });
+});
+
+describe("leftTarget", () => {
+  it("is false for the move of the target line", () => {
+    expect(user(afterE5(), NF3).leftTarget).toBe(false);
+  });
+
+  it("is true for another prepared move", () => {
+    expect(user(afterE5(), BC4).leftTarget).toBe(true);
+  });
+
+  it("is true when another prepared move follows the solution", () => {
+    const once = user(afterE5(), ["d2", "d4"]).session;
+    const twice = user(once, ["b1", "c3"]).session;
+
+    expect(user(twice, BC4).leftTarget).toBe(true);
+  });
+
+  it.each<MoveInput>([
+    ["d2", "d4"], // not prepared
+    ["e4", "e6"], // illegal
+  ])("is false for the refused move %s-%s", (from, to) => {
+    expect(user(afterE5(), [from, to]).leftTarget).toBe(false);
+  });
+});
+
+describe("roundProgress", () => {
+  it("counts the lines seen in the current round", () => {
+    const session = start(white);
+    expect(roundProgress(session)).toEqual({ done: 0, total: 4 });
+
+    const afterA = finishLine(session);
+    expect(roundProgress(afterA)).toEqual({ done: 1, total: 4 });
+    expect(roundProgress(next(afterA))).toEqual({ done: 1, total: 4 });
+  });
+
+  it("does not count a line seen before", () => {
+    const afterA = next(finishLine(start(white)));
+    const afterB = next(finishLine(afterA));
+    const atE5 = bot(user(afterB, E4).session);
+
+    const replayed = bot(user(atE5, NF3, sequence(0)).session);
+
+    expect(roundProgress(replayed)).toEqual({ done: 2, total: 4 });
+  });
+
+  it("starts again from zero with a new round", () => {
+    const single = build("white", [[E4, E5]]);
+    const finished = finishLine(start(single));
+    expect(roundProgress(finished)).toEqual({ done: 1, total: 1 });
+
+    expect(roundProgress(next(finished))).toEqual({ done: 0, total: 1 });
+  });
+});
+
+describe("newRound", () => {
+  it("is true during the whole first line of a new round only", () => {
+    let session = start(white);
+    for (let line = 0; line < 4; line += 1) {
+      session = finishLine(session);
+      expect(session.newRound).toBe(false);
+      session = next(session);
+    }
+
+    expect(session.newRound).toBe(true);
+    const finished = finishLine(session);
+    expect(finished.newRound).toBe(true);
+    expect(next(finished).newRound).toBe(false);
   });
 });
 

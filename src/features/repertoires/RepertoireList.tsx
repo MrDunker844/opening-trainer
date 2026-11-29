@@ -11,6 +11,7 @@ interface RepertoireListProps {
   onCreate: (name: string, color: RepertoireColor) => void;
   onInsert: (repertoire: Repertoire) => Repertoire | null;
   onOpen: (id: string) => void;
+  onTrain: (id: string) => void;
   onUpdate: (repertoire: Repertoire) => void;
   onRemove: (id: string) => void;
 }
@@ -21,6 +22,7 @@ function RepertoireList({
   onCreate,
   onInsert,
   onOpen,
+  onTrain,
   onUpdate,
   onRemove,
 }: RepertoireListProps) {
@@ -69,6 +71,7 @@ function RepertoireList({
                     repertoire={repertoire}
                     readOnly={readOnly}
                     onOpen={onOpen}
+                    onTrain={onTrain}
                     onUpdate={onUpdate}
                     onRemove={onRemove}
                   />

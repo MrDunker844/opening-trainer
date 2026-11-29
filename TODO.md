@@ -70,9 +70,21 @@ Décisions :
 - Toujours tout le répertoire en v1 ; rien n'est enregistré au J4
 
 - [x] T1 — Logique d'entraînement : `src/domain/training.ts` (`startTraining`, `playBotMove`, `playUserMove`, `nextLine`) + tests ; `moveSquares` (game.ts) et `repertoireSide` (repertoire.ts)
-- [ ] Le bot joue un coup adverse du répertoire
-- [ ] Mauvais coup refusé, nouvel essai, solution après 2 échecs
-- [ ] Fin de ligne : message et ligne suivante
+- [x] T2 — Interface d'entraînement : `src/features/training/` (`useTraining`, `TrainingScreen`, `TrainingPanel`), boutons « S'entraîner », écran liste / éditeur / entraînement dans `App` ; `leftTarget`, `newRound`, `roundProgress` et `FAILURES_BEFORE_SOLUTION` (training.ts) + tests
+  - À tester dans l'appli de bureau (`npm run tauri dev`) :
+    - « S'entraîner » est grisé pour un répertoire sans coup (infobulle), dans la liste et dans l'éditeur ; « Quitter » revient à l'écran de départ
+    - Blancs : jouer une ligne entière ; le bot répond après environ une demi-seconde ; « Ligne terminée », la ligne jouée, puis Entrée lance la suivante
+    - Noirs : échiquier retourné, le bot joue le premier coup
+    - Pendant que le bot « réfléchit » et en fin de ligne, aucune pièce ne se glisse ; un coup illégal revient sans message
+    - Deux coups hors répertoire : « (1/2) » puis « (2/2) », flèche et « Solution : … » ; la flèche disparaît au coup préparé suivant
+    - Ajouter dans l'éditeur un second coup à ma couleur, puis le jouer à la place du premier : message « pas celui de la ligne prévue »
+    - Finir toutes les lignes : « Nouveau tour » et compteur à 0
+    - Un commentaire importé d'un PGN s'affiche sur sa position
+    - Promotion : le choix s'ouvre, une mauvaise pièce compte comme un échec
+    - Quitter pendant que le bot réfléchit ; aucune erreur dans la console (clic droit → Inspecter)
+- [x] Le bot joue un coup adverse du répertoire
+- [x] Mauvais coup refusé, nouvel essai, solution après 2 échecs
+- [x] Fin de ligne : message et ligne suivante
 
 ## J5 — Répétition espacée
 - [ ] Une carte par position où c'est à moi de jouer
@@ -164,6 +176,15 @@ Décisions :
 - J4 T1 : à T2, appeler les actions hors des fonctions passées à `setState` (elles tirent au hasard et il faut lire l'issue du coup)
 - J4 T1 : conséquence des règles : si je choisis toujours le même coup dans une position qui en a plusieurs, les lignes des autres coups restent dans la file et le tour ne se termine pas (même après l'affichage de la solution, tout coup préparé est accepté). À observer à l'usage
 - J4 T1 : dans les tests, `random = () => 0.999` garde l'ordre des lignes (Fisher-Yates sans échange)
+- J4 T2 : `TrainingScreen` réutilise les classes de `BoardEditor.css` (`editor-screen`, `board-editor…`, promotion) : même grille et même taille d'échiquier. À extraire dans une mise en page commune si l'une des deux pages change
+- J4 T2 : le coup du bot part d'un effet avec `setTimeout`, annulé par son nettoyage : un seul coup en StrictMode, rien après « Quitter »
+- J4 T2 : flèche = `options.arrows` de react-chessboard (`startSquare`, `endSquare`, `color`, une variable CSS convient) ; `allowDrawingArrows: false` empêche d'en dessiner à la main
+- J4 T2 : `autoFocus` suffit pour « Ligne suivante », même quand la ligne finit sur un glisser ; un clic ailleurs enlève ce focus
+- J4 T2 : le commentaire d'un de mes coups ne reste visible que le temps de la réponse du bot (0,5 s), sauf en fin de ligne. À revoir
+- J4 T2 : une ligne déjà vue et rejouée ne fait pas avancer le compteur « Lignes faites » (même cause que la note T1 sur le tour qui ne finit pas)
+- J4 T2 : à 680 px de large, le troisième bouton ne laisse qu'environ 60 px au nom dans l'en-tête de l'éditeur ; à 800 px (taille de la fenêtre au lancement) il tient en entier
+- J4 T2 : quitter l'entraînement remonte l'éditeur, qui repart de la position initiale (choix assumé)
+- Aperçu navigateur : les répertoires de test peuvent être construits avec `importPgn` en important les modules `/src/domain/…` depuis la console ; sauvegarder puis restaurer la clé `opening-trainer.repertoires`
 
 ## Plus tard
 - Import d'une étude Lichess

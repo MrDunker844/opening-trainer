@@ -39,18 +39,22 @@ export interface TrainingSession {
   readonly failures: number;
   /** Set from the second failure on: the move of the target line. */
   readonly solution: Solution | null;
+  /** True during the first line of every round but the first one. */
+  readonly newRound: boolean;
 }
 
 export interface UserMoveResult {
   readonly session: TrainingSession;
   /** "wrong": legal but not prepared. "illegal": refused and not counted. */
   readonly outcome: "correct" | "wrong" | "illegal";
+  /** A prepared move was played, but not the one of the target line. */
+  readonly leftTarget: boolean;
 }
 
 /** Returns a number in [0, 1), like `Math.random`. */
 type Random = () => number;
 
-const FAILURES_BEFORE_SOLUTION = 2;
+export const FAILURES_BEFORE_SOLUTION = 2;
 
 /** Returns null if the repertoire has no moves. */
 export function startTraining(
@@ -59,7 +63,7 @@ export function startTraining(
 ): TrainingSession | null {
   const lines = listLines(repertoire.root);
   if (lines.length === 0) return null;
-  return startLine(repertoire, shuffle(lines, random));
+  return startLine(repertoire, shuffle(lines, random), false);
 }
 
 /** Plays the next move of the target line. Returns null if it is not the bot's turn. */
@@ -85,18 +89,22 @@ export function playUserMove(
   const node = currentNode(session);
 
   const played = playMove(newGame(node.fen), from, to, promotion)?.moves[0];
-  if (!played) return { session, outcome: "illegal" };
+  if (!played) return { session, outcome: "illegal", leftTarget: false };
 
   if (!node.children.some((child) => child.san === played.san)) {
-    return { session: addFailure(session, node), outcome: "wrong" };
+    const failed = addFailure(session, node);
+    return { session: failed, outcome: "wrong", leftTarget: false };
   }
 
   const path = [...session.path, played.san];
-  const target = startsWith(session.target, path)
-    ? session.target
-    : retarget(session, path, random);
+  const leftTarget = !startsWith(session.target, path);
+  const target = leftTarget ? retarget(session, path, random) : session.target;
 
-  return { session: moveTo({ ...session, target }, path), outcome: "correct" };
+  return {
+    session: moveTo({ ...session, target }, path),
+    outcome: "correct",
+    leftTarget,
+  };
 }
 
 /**
@@ -110,18 +118,31 @@ export function nextLine(
 ): TrainingSession | null {
   if (session.phase !== "line-over") return null;
 
-  const queue =
-    session.queue.length > 0
-      ? session.queue
-      : newRound(listLines(session.repertoire.root), session.path, random);
+  const roundOver = session.queue.length === 0;
+  const queue = roundOver
+    ? shuffleNewRound(listLines(session.repertoire.root), session.path, random)
+    : session.queue;
 
-  return startLine(session.repertoire, queue);
+  return startLine(session.repertoire, queue, roundOver);
+}
+
+/**
+ * Lines seen in the current round, out of all the lines. Replaying a line
+ * already seen does not count.
+ */
+export function roundProgress(session: TrainingSession): {
+  done: number;
+  total: number;
+} {
+  const total = listLines(session.repertoire.root).length;
+  return { done: total - session.queue.length, total };
 }
 
 /** Starts at the initial position, aiming at the first line of a non-empty queue. */
 function startLine(
   repertoire: Repertoire,
   queue: readonly MovePath[],
+  newRound: boolean,
 ): TrainingSession {
   return {
     repertoire,
@@ -131,6 +152,7 @@ function startLine(
     phase: phaseAt(repertoire, repertoire.root),
     failures: 0,
     solution: null,
+    newRound,
   };
 }
 
@@ -183,7 +205,8 @@ function retarget(
   return seen[randomIndex(seen.length, random)];
 }
 
-function newRound(
+/** All the lines again, not starting with the one that has just been played. */
+function shuffleNewRound(
   lines: readonly MovePath[],
   justPlayed: MovePath,
   random: Random,
