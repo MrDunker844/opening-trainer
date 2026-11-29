@@ -53,7 +53,13 @@ function TrainingScreen({ repertoire, onQuit }: TrainingScreenProps) {
     setPending(null);
   }
 
-  const solution = session?.solution;
+  // One arrow per pair of squares: two prepared promotions share theirs.
+  const arrows = new Map(
+    session?.solutions.map(({ from, to }) => [
+      from + to,
+      { startSquare: from, endSquare: to, color: "var(--color-accent)" },
+    ]),
+  );
 
   return (
     <section className="editor-screen" aria-labelledby="training-title">
@@ -77,17 +83,9 @@ function TrainingScreen({ repertoire, onQuit }: TrainingScreenProps) {
                   position: node.fen,
                   boardOrientation: repertoire.color,
                   allowDragging: session.phase === "user" && pending === null,
-                  // The only arrow on the board is the solution.
+                  // The only arrows on the board are the solutions.
                   allowDrawingArrows: false,
-                  arrows: solution
-                    ? [
-                        {
-                          startSquare: solution.from,
-                          endSquare: solution.to,
-                          color: "var(--color-accent)",
-                        },
-                      ]
-                    : [],
+                  arrows: [...arrows.values()],
                   onPieceDrop: handlePieceDrop,
                 }}
               />

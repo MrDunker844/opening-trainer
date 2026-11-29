@@ -1,6 +1,7 @@
 import { formatLine, moveNumberLabel } from "../../domain/moveNumber";
 import { findNode, lineAt } from "../../domain/repertoire";
 import {
+  currentComments,
   FAILURES_BEFORE_SOLUTION,
   roundProgress,
   TrainingSession,
@@ -15,7 +16,7 @@ interface TrainingPanelProps {
 
 /** The messages shown next to the board during a training session. */
 function TrainingPanel({ session, leftTarget, onNext }: TrainingPanelProps) {
-  const { repertoire, path, phase, failures, solution, newRound } = session;
+  const { repertoire, path, phase, failures, solutions, newRound } = session;
   const node = findNode(repertoire.root, path) ?? repertoire.root;
   const line = lineAt(repertoire.root, path);
   const { done, total } = roundProgress(session);
@@ -24,8 +25,8 @@ function TrainingPanel({ session, leftTarget, onNext }: TrainingPanelProps) {
   return (
     <div className="training-panel">
       <p className="training-panel__progress">
-        Lignes faites : {done} / {total}
-        {newRound && <strong> · Nouveau tour</strong>}
+        Lignes faites : {done} / {total}{" "}
+        {newRound && <strong>(Nouveau tour)</strong>}
       </p>
 
       {/* Always present, so that screen readers announce what appears in it. */}
@@ -47,10 +48,12 @@ function TrainingPanel({ session, leftTarget, onNext }: TrainingPanelProps) {
             {FAILURES_BEFORE_SOLUTION}).
           </p>
         )}
-        {solution && (
+        {solutions.length > 0 && (
           <p className="training-panel__solution">
-            Solution : {moveNumberLabel(node.fen, true)}
-            {solution.san}
+            {solutions.length === 1 ? "Solution" : "Solutions"} :{" "}
+            {solutions
+              .map(({ san }) => moveNumberLabel(node.fen, true) + san)
+              .join(", ")}
           </p>
         )}
         {lineOver && line && (
@@ -67,9 +70,11 @@ function TrainingPanel({ session, leftTarget, onNext }: TrainingPanelProps) {
         </button>
       )}
 
-      {node.comment && (
-        <p className="training-panel__comment">{node.comment}</p>
-      )}
+      {currentComments(session).map((comment, index) => (
+        <p key={index} className="training-panel__comment">
+          {comment}
+        </p>
+      ))}
     </div>
   );
 }

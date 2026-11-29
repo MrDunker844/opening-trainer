@@ -8,8 +8,10 @@ import {
   MovePath,
   Repertoire,
   RepertoireColor,
+  setCommentIfMissing,
 } from "./repertoire";
 import {
+  currentComments,
   FAILURES_BEFORE_SOLUTION,
   nextLine,
   playBotMove,
@@ -173,7 +175,7 @@ describe("startTraining", () => {
       path: [],
       phase: "user",
       failures: 0,
-      solution: null,
+      solutions: [],
       newRound: false,
     });
   });
@@ -295,15 +297,58 @@ describe("a wrong move", () => {
     expect(result.session).toEqual({ ...session, failures: 1 });
   });
 
-  it("shows the move of the target line after two failures", () => {
+  /** Two wrong moves for White, on the first or the second move. */
+  function failTwice(session: TrainingSession): TrainingSession {
+    return user(user(session, ["d2", "d3"]).session, ["a2", "a3"]).session;
+  }
+
+  it("shows no solution after one failure", () => {
     const once = user(afterE5(), ["d2", "d4"]).session;
-    expect(once.solution).toBeNull();
 
-    const twice = user(once, ["b1", "c3"]).session;
+    expect(once.solutions).toEqual([]);
+  });
 
-    expect(twice.failures).toBe(2);
-    expect(twice.solution).toEqual({ san: "Nf3", from: "g1", to: "f3" });
-    expect(twice.path).toEqual(["e4", "e5"]);
+  it("shows the only prepared move after two failures", () => {
+    const failed = failTwice(start(white));
+
+    expect(failed.failures).toBe(2);
+    expect(failed.solutions).toEqual([{ san: "e4", from: "e2", to: "e4" }]);
+    expect(failed.path).toEqual([]);
+  });
+
+  it("shows every prepared move of the position", () => {
+    expect(failTwice(afterE5()).solutions).toEqual([
+      { san: "Nf3", from: "g1", to: "f3" },
+      { san: "Bc4", from: "f1", to: "c4" },
+    ]);
+  });
+
+  it("puts the move of the target line first", () => {
+    // Queue C, B, A, D: the target plays Bc4, second in the tree.
+    const session = start(white, sequence(0.999, 0, 0.999));
+    const atE5 = bot(user(session, E4).session);
+
+    expect(failTwice(atE5).solutions.map((solution) => solution.san)).toEqual([
+      "Bc4",
+      "Nf3",
+    ]);
+  });
+
+  it("keeps the order of the tree after the move of the target", () => {
+    const three = build("white", [[E4], [["d2", "d4"]], [["c2", "c4"]]]);
+    // Queue d4, e4, c4.
+    const session = start(three, sequence(0.999, 0));
+
+    const failed = user(
+      user(session, ["a2", "a3"]).session,
+      ["h2", "h3"],
+    ).session;
+
+    expect(failed.solutions.map((solution) => solution.san)).toEqual([
+      "d4",
+      "e4",
+      "c4",
+    ]);
   });
 
   it("keeps the solution on further failures", () => {
@@ -313,7 +358,7 @@ describe("a wrong move", () => {
     }
 
     expect(session.failures).toBe(FAILURES_BEFORE_SOLUTION + 1);
-    expect(session.solution).toEqual({ san: "e4", from: "e2", to: "e4" });
+    expect(session.solutions).toEqual([{ san: "e4", from: "e2", to: "e4" }]);
   });
 
   it.each<[string, MoveInput]>([
@@ -329,7 +374,7 @@ describe("a wrong move", () => {
 
     expect(result.outcome).toBe("correct");
     expect(result.session.failures).toBe(0);
-    expect(result.session.solution).toBeNull();
+    expect(result.session.solutions).toEqual([]);
   });
 
   it("does not count towards the next position", () => {
@@ -337,7 +382,7 @@ describe("a wrong move", () => {
     const atE5 = bot(user(failed, E4).session);
 
     expect(user(atE5, ["d2", "d4"]).session.failures).toBe(1);
-    expect(user(atE5, ["d2", "d4"]).session.solution).toBeNull();
+    expect(user(atE5, ["d2", "d4"]).session.solutions).toEqual([]);
   });
 });
 
@@ -404,7 +449,7 @@ describe("the end of a line", () => {
       path: [],
       phase: "user",
       failures: 0,
-      solution: null,
+      solutions: [],
       newRound: false,
     });
   });
@@ -431,6 +476,80 @@ describe("leftTarget", () => {
     ["e4", "e6"], // illegal
   ])("is false for the refused move %s-%s", (from, to) => {
     expect(user(afterE5(), [from, to]).leftTarget).toBe(false);
+  });
+});
+
+describe("currentComments", () => {
+  /** The white repertoire with each given node commented by its path. */
+  function commented(repertoire: Repertoire, ...paths: MovePath[]): Repertoire {
+    return paths.reduce(
+      (current, path) =>
+        setCommentIfMissing(current, path, path.join(" ") || "start")!,
+      repertoire,
+    );
+  }
+
+  const whiteComments = commented(
+    white,
+    [],
+    ["e4"],
+    ["e4", "e5"],
+    ["e4", "e5", "Nf3"],
+    A,
+  );
+
+  it("shows the comment of the initial position before the first move", () => {
+    expect(currentComments(start(whiteComments))).toEqual(["start"]);
+  });
+
+  it("shows the comment of the user's move while the bot answers", () => {
+    const afterE4 = user(start(whiteComments), E4).session;
+
+    expect(currentComments(afterE4)).toEqual(["e4"]);
+  });
+
+  it("keeps it after the answer, followed by the comment of the answer", () => {
+    const atE5 = bot(user(start(whiteComments), E4).session);
+
+    expect(currentComments(atE5)).toEqual(["e4", "e4 e5"]);
+  });
+
+  it("drops them once the user plays again", () => {
+    const atE5 = bot(user(start(whiteComments), E4).session);
+
+    expect(currentComments(user(atE5, NF3).session)).toEqual(["e4 e5 Nf3"]);
+  });
+
+  it("does not change after a wrong move", () => {
+    const atE5 = bot(user(start(whiteComments), E4).session);
+    const failed = user(atE5, ["d2", "d4"]).session;
+
+    expect(currentComments(failed)).toEqual(["e4", "e4 e5"]);
+  });
+
+  it("shows both on a line ending on a move of the bot", () => {
+    const finished = finishLine(start(whiteComments));
+
+    // Nf3 (the user's last move) then Nc6, which ends the line A.
+    expect(currentComments(finished)).toEqual(["e4 e5 Nf3", A.join(" ")]);
+  });
+
+  it("skips the moves without a comment", () => {
+    const repertoire = commented(white, ["e4", "e5"]);
+    const atE5 = bot(user(start(repertoire), E4).session);
+
+    expect(currentComments(start(repertoire))).toEqual([]);
+    expect(currentComments(atE5)).toEqual(["e4 e5"]);
+  });
+
+  it("starts at the initial position until a Black user has moved", () => {
+    const repertoire = commented(black, [], ["e4"], ["e4", "c6"]);
+    const atE4 = bot(start(repertoire));
+
+    expect(currentComments(atE4)).toEqual(["start", "e4"]);
+    expect(currentComments(user(atE4, ["c7", "c6"]).session)).toEqual([
+      "e4 c6",
+    ]);
   });
 });
 

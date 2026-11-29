@@ -19,7 +19,7 @@ import {
 /** "bot" or "user": who has to play. "line-over": waiting for `nextLine`. */
 export type TrainingPhase = "bot" | "user" | "line-over";
 
-/** The move shown to the user after too many failures. */
+/** A prepared move shown to the user after too many failures. */
 export interface Solution {
   readonly san: string;
   readonly from: string;
@@ -37,8 +37,11 @@ export interface TrainingSession {
   readonly phase: TrainingPhase;
   /** Wrong moves played on the current position. */
   readonly failures: number;
-  /** Set from the second failure on: the move of the target line. */
-  readonly solution: Solution | null;
+  /**
+   * Empty before the second failure, then every prepared move of the position:
+   * the move of the target line first, the others in the order of the tree.
+   */
+  readonly solutions: readonly Solution[];
   /** True during the first line of every round but the first one. */
   readonly newRound: boolean;
 }
@@ -138,6 +141,30 @@ export function roundProgress(session: TrainingSession): {
   return { done: total - session.queue.length, total };
 }
 
+/**
+ * Comments to show on the current position, in the order of the moves: those of
+ * the user's last move and of the bot's answer to it, so that a comment stays
+ * visible until the user plays again. Before the user's first move, they start
+ * at the initial position. Moves without a comment are skipped.
+ */
+export function currentComments(session: TrainingSession): string[] {
+  const { repertoire, path } = session;
+  const side = repertoireSide(repertoire.color);
+  // The nodes met so far, from the initial position to the current one.
+  const nodes = [
+    repertoire.root,
+    ...path.map((_, index) => nodeAt(repertoire, path.slice(0, index + 1))),
+  ];
+
+  // Goes back to the last node reached by a move of the user.
+  let first = path.length;
+  while (first > 0 && sideToMove(newGame(nodes[first - 1].fen)) !== side) {
+    first -= 1;
+  }
+
+  return nodes.slice(first).flatMap((node) => node.comment || []);
+}
+
 /** Starts at the initial position, aiming at the first line of a non-empty queue. */
 function startLine(
   repertoire: Repertoire,
@@ -151,7 +178,7 @@ function startLine(
     path: [],
     phase: phaseAt(repertoire, repertoire.root),
     failures: 0,
-    solution: null,
+    solutions: [],
     newRound,
   };
 }
@@ -161,7 +188,7 @@ function startLine(
  * user alike. A leaf ends the line: it is then seen and leaves the queue.
  */
 function moveTo(session: TrainingSession, path: MovePath): TrainingSession {
-  const next = { ...session, path, failures: 0, solution: null };
+  const next = { ...session, path, failures: 0, solutions: [] };
   const phase = phaseAt(session.repertoire, currentNode(next));
   const queue =
     phase === "line-over"
@@ -178,13 +205,21 @@ function addFailure(
   const failures = session.failures + 1;
   if (failures < FAILURES_BEFORE_SOLUTION) return { ...session, failures };
 
-  const san = session.target[session.path.length];
-  const squares = moveSquares(node.fen, san);
-  return {
-    ...session,
-    failures,
-    solution: squares ? { san, ...squares } : null,
-  };
+  const expected = session.target[session.path.length];
+  return { ...session, failures, solutions: solutionsAt(node, expected) };
+}
+
+/** Every move of the node, `expected` first. */
+function solutionsAt(node: RepertoireNode, expected: string): Solution[] {
+  const others = node.children
+    .map((child) => child.san)
+    .filter((san) => san !== expected);
+
+  return [expected, ...others].flatMap((san) => {
+    // Never null: the moves of a repertoire are legal.
+    const squares = moveSquares(node.fen, san);
+    return squares ? [{ san, ...squares }] : [];
+  });
 }
 
 /**
@@ -225,10 +260,14 @@ function phaseAt(repertoire: Repertoire, node: RepertoireNode): TrainingPhase {
   return toMove === repertoireSide(repertoire.color) ? "user" : "bot";
 }
 
-/** The path of a session only goes through moves of its repertoire. */
 function currentNode(session: TrainingSession): RepertoireNode {
-  const node = findNode(session.repertoire.root, session.path);
-  if (!node) throw new Error(`No node at ${session.path.join(" ")}`);
+  return nodeAt(session.repertoire, session.path);
+}
+
+/** For the paths of a session, which only go through moves of its repertoire. */
+function nodeAt(repertoire: Repertoire, path: MovePath): RepertoireNode {
+  const node = findNode(repertoire.root, path);
+  if (!node) throw new Error(`No node at ${path.join(" ")}`);
   return node;
 }
 

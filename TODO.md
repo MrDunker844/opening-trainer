@@ -61,11 +61,12 @@ Décisions :
 - Une ligne = un chemin de la racine à une feuille. Les lignes s'enchaînent dans un ordre aléatoire sans répétition : une ligne ne revient qu'une fois toutes les autres terminées ; un nouveau tour ne commence pas par la ligne qui vient de finir (sauf ligne unique)
 - Chaque ligne en cours a une ligne cible : le bot joue ses coups
 - Tout coup préparé est accepté. S'il quitte la cible, celle-ci devient la première ligne pas encore vue de la file qui passe par ce coup, sinon une ligne au hasard qui y passe
-- Coup légal hors répertoire = échec, nouvel essai ; après 2 échecs, la solution (coup de la cible) est donnée, et il faut jouer un coup préparé pour continuer ; le compteur repart à 0 à la position suivante. Un coup illégal ne compte pas
+- Coup légal hors répertoire = échec, nouvel essai ; après 2 échecs, les solutions (tous les coups préparés, celui de la cible en premier) sont données, et il faut jouer un coup préparé pour continuer ; le compteur repart à 0 à la position suivante. Un coup illégal ne compte pas
 - La ligne finit sur une feuille (coup du bot ou le mien) : la ligne réellement jouée est marquée vue ; la suivante démarre par une action explicite, après un message
 - Pour un répertoire Noirs, le bot commence ; un répertoire sans coup ne lance pas d'entraînement ; le hasard est injecté (`random`, `Math.random` par défaut)
 - Boutons « S'entraîner » dans la liste et dans l'éditeur
-- Solution montrée par une flèche, puis jouée par l'utilisateur
+- Après 2 échecs, tous les coups préparés de la position sont montrés par des flèches, puis l'utilisateur en joue un
+- Les commentaires de mon dernier coup et de la réponse du bot restent affichés jusqu'à mon coup suivant (avant mon premier coup : depuis la position initiale)
 - Le bot répond après environ 0,5 s
 - Toujours tout le répertoire en v1 ; rien n'est enregistré au J4
 
@@ -76,10 +77,11 @@ Décisions :
     - Blancs : jouer une ligne entière ; le bot répond après environ une demi-seconde ; « Ligne terminée », la ligne jouée, puis Entrée lance la suivante
     - Noirs : échiquier retourné, le bot joue le premier coup
     - Pendant que le bot « réfléchit » et en fin de ligne, aucune pièce ne se glisse ; un coup illégal revient sans message
-    - Deux coups hors répertoire : « (1/2) » puis « (2/2) », flèche et « Solution : … » ; la flèche disparaît au coup préparé suivant
+    - Deux coups hors répertoire : « (1/2) » puis « (2/2) », flèche et « Solution : … » ; les flèches disparaissent au coup préparé suivant
+    - Dans une position à deux coups préparés : deux flèches et « Solutions : …, … » ; jouer l'un ou l'autre continue
     - Ajouter dans l'éditeur un second coup à ma couleur, puis le jouer à la place du premier : message « pas celui de la ligne prévue »
     - Finir toutes les lignes : « Nouveau tour » et compteur à 0
-    - Un commentaire importé d'un PGN s'affiche sur sa position
+    - Les commentaires importés d'un PGN (mon coup, puis la réponse du bot) restent affichés jusqu'à mon coup suivant
     - Promotion : le choix s'ouvre, une mauvaise pièce compte comme un échec
     - Quitter pendant que le bot réfléchit ; aucune erreur dans la console (clic droit → Inspecter)
 - [x] Le bot joue un coup adverse du répertoire
@@ -180,11 +182,14 @@ Décisions :
 - J4 T2 : le coup du bot part d'un effet avec `setTimeout`, annulé par son nettoyage : un seul coup en StrictMode, rien après « Quitter »
 - J4 T2 : flèche = `options.arrows` de react-chessboard (`startSquare`, `endSquare`, `color`, une variable CSS convient) ; `allowDrawingArrows: false` empêche d'en dessiner à la main
 - J4 T2 : `autoFocus` suffit pour « Ligne suivante », même quand la ligne finit sur un glisser ; un clic ailleurs enlève ce focus
-- J4 T2 : le commentaire d'un de mes coups ne reste visible que le temps de la réponse du bot (0,5 s), sauf en fin de ligne. À revoir
 - J4 T2 : une ligne déjà vue et rejouée ne fait pas avancer le compteur « Lignes faites » (même cause que la note T1 sur le tour qui ne finit pas)
 - J4 T2 : à 680 px de large, le troisième bouton ne laisse qu'environ 60 px au nom dans l'en-tête de l'éditeur ; à 800 px (taille de la fenêtre au lancement) il tient en entier
 - J4 T2 : quitter l'entraînement remonte l'éditeur, qui repart de la position initiale (choix assumé)
 - Aperçu navigateur : les répertoires de test peuvent être construits avec `importPgn` en important les modules `/src/domain/…` depuis la console ; sauvegarder puis restaurer la clé `opening-trainer.repertoires`
+- J4 correction : `solution` est devenu `solutions` (liste vide avant 2 échecs) ; `currentComments(session)` remonte jusqu'au dernier nœud atteint par un de mes coups (ou la racine), pour que son commentaire survive à la réponse du bot
+- J4 correction : react-chessboard identifie une flèche par ses deux cases : deux promotions préparées partagent une seule flèche (sinon clés React en double)
+- J4 correction : deux solutions sur la même diagonale (Bc4 et Bb5) se superposent ; les deux pointes restent visibles
+- Aperçu navigateur : si `npm run tauri dev` tourne, Vite refuse un second serveur : ouvrir http://localhost:1420 sans le démarrer
 
 ## Plus tard
 - Import d'une étude Lichess
