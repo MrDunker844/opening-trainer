@@ -1,7 +1,46 @@
-.board-editor {
-  /* Also limited by the window height, so the buttons stay reachable. */
-  width: min(100%, 480px, 65vh);
+.editor-screen {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  max-width: 960px;
   margin: 0 auto;
+}
+
+.editor-screen__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 8px 0;
+  text-align: left;
+}
+
+.editor-screen__header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.editor-screen__header p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.board-editor {
+  /* Follows the window height so that everything fits without scrolling the
+     page, but never below 360px: a low window scrolls instead. The 140px are
+     what surrounds the board vertically (headers, buttons, margins). */
+  --board-size: clamp(360px, 100vh - 140px, 480px);
+  --board-size: clamp(360px, 100dvh - 140px, 480px);
+
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, var(--board-size)) minmax(240px, 1fr);
+  gap: 16px;
+}
+
+.board-editor__main {
+  align-self: start;
 }
 
 .board-editor__board {
@@ -10,26 +49,114 @@
 
 .board-editor__actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+/* The content is taken out of the flow: however long the tree is, it does not
+   make the column (and the page) taller. It only fills the height it is given. */
+.board-editor__side {
+  position: relative;
+}
+
+.board-editor__side-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.move-list {
+.board-editor__notice {
+  margin: 0;
+  font-style: italic;
+}
+
+.variation-tree {
+  /* Takes the remaining height and scrolls by itself. */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  text-align: left;
+  line-height: 1.8;
+}
+
+.variation-tree__empty {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.variation-tree__move {
+  margin: 0 2px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.variation-tree__move:hover {
+  background: var(--color-accent-soft);
+}
+
+.variation-tree__move[aria-current="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.variation-tree__number {
+  margin-right: 2px;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.variation-tree__move[aria-current="true"] .variation-tree__number {
+  color: inherit;
+}
+
+/* Nested blocks add up their margins: deeper variations are further right. */
+.variation-tree__block {
+  margin: 2px 0 2px 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--color-border);
+}
+
+.variation-tree__line .variation-tree__move {
+  font-weight: 400;
+}
+
+.board-editor__delete {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  min-height: 24px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
+  gap: 8px;
+  align-items: center;
 }
 
-.move-list li {
-  display: flex;
-  gap: 6px;
-}
+/* Narrow window: one column, the tree under the board, and the page scrolls. */
+@media (max-width: 679px) {
+  .board-editor {
+    grid-template-columns: minmax(0, var(--board-size));
+    align-content: start;
+    justify-content: center;
+  }
 
-.move-list__number {
-  color: #666;
+  .board-editor__side-content {
+    position: static;
+  }
+
+  .variation-tree {
+    flex: none;
+    max-height: 240px;
+  }
 }
 
 .promotion {
@@ -42,28 +169,37 @@
   background: rgb(0 0 0 / 50%);
 }
 
+/* The panel and its four choices shrink with a small board. */
 .promotion__panel {
-  padding: 12px;
+  box-sizing: border-box;
+  width: min(336px, 100% - 8px);
+  padding: 8px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
   text-align: center;
 }
 
+.promotion__panel p {
+  margin: 4px 0 8px;
+}
+
 .promotion__choices {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 8px;
 }
 
 .promotion__choice {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 72px;
+  padding: 4px 0;
   cursor: pointer;
 }
 
 .promotion__icon {
-  width: 48px;
-  height: 48px;
+  width: 100%;
+  max-width: 48px;
+  aspect-ratio: 1;
 }

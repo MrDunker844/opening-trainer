@@ -14,9 +14,24 @@
 - [x] Sauvegarde et chargement d'un répertoire en JSON : src/storage (`loadRepertoires` / `saveRepertoires`), plugin Tauri fs, repli localStorage, format versionné, bouton de test provisoire
 
 ## J2 — Éditeur de répertoire
-- [ ] Créer un répertoire Blancs ou Noirs
-- [ ] Jouer des coups, revenir en arrière, créer une variante
-- [ ] Voir l'arbre des variantes et supprimer une branche
+Décisions :
+- Deux écrans sans routeur : `App` garde `openId` (`null` = liste, sinon éditeur), bouton « ← Répertoires » pour revenir
+- État : hook `useRepertoires()` dans `App` (répertoires, chargement, sauvegarde), passé par props ; position courante (`path`), orientation et promotion en attente en état local de l'éditeur ; ni contexte ni Zustand (à revoir au J4/J5)
+- Sauvegarde après chaque modification, sans délai, une écriture à la fois (la dernière version en attente est écrite quand la précédente finit) : `src/storage/saveQueue.ts`, via `saveRepertoires`
+- Chargement raté : appli en lecture seule (création, renommage, suppression et coups désactivés) avec un message qui explique pourquoi
+- Les id des répertoires sont générés avec `crypto.randomUUID()` dans le hook, hors du domaine
+- Confirmations de suppression dans la page, pas `window.confirm`
+
+- [x] T1 — Chargement et sauvegarde automatique : `saveQueue.ts` + tests, hook `src/features/repertoires/useRepertoires.ts` (charger, créer, modifier, supprimer, statut, lecture seule si chargement raté), liste minimale (noms + création), indicateur « Enregistré / Enregistrement… / erreur », suppression de StorageDebug
+  - À tester : créer un répertoire Blancs et un Noirs, relancer `npm run tauri dev` → toujours là ; `repertoires.json` les contient ; « Enregistré » s'affiche ; avec un fichier corrompu, message + création désactivée
+- [x] T2 — Liste complète et navigation : `RepertoireList` (sections Blancs/Noirs, renommer, supprimer avec confirmation, nom vide refusé), `openId` dans `App`, écran éditeur avec titre et bouton retour
+  - À tester : ouvrir un répertoire puis revenir ; renommer et supprimer → persistant après relance ; annuler une suppression ne supprime rien ; en lecture seule, boutons désactivés
+- [x] T3 — Éditeur relié à l'arbre : `BoardEditor` reçoit `repertoire` + `onChange` ; état `path` ; jouer = `addMove` ; Début / ← / → (première suite) et flèches du clavier ; orientation initiale = couleur du répertoire ; ligne courante (helper pur `lineAt(root, path)` testé, réutilise `MoveList`)
+  - À tester : 1.e4 e5 2.Nf3, revenir d'un coup, 2.Bc4 → après relance les deux suites existent ; coup illégal refusé ; rejouer un coup existant ne crée pas de doublon ; un répertoire Noirs s'ouvre côté Noirs ; en lecture seule, on navigue mais on ne peut pas jouer de nouveau coup
+- [x] T4 — Arbre des variantes et suppression de branche : helper pur pour les numéros de coup (« 1. », « 1… », d'après le FEN du parent) + tests ; `VariationTree` (ligne principale en ligne, variantes indentées, clic = aller à la position, position courante surlignée) ; « Supprimer cette branche » avec confirmation, retour au parent
+  - À tester : 2.Nf3 et 2.Bc4 apparaissent en variantes ; cliquer un coup place l'échiquier ; branche supprimée, aussi après relance ; racine impossible à supprimer
+- [x] T5 — Finitions et merge : mise en page (échiquier à gauche, arbre à droite), états vides, saisie à la main de la Caro-Kann de docs/exemples, TODO.md, merge `j2-editor` → `main`
+  - À tester : parcours complet créer → saisir → variantes → supprimer → relancer, sans erreur dans la console
 
 ## J3 — Import et export PGN
 - [ ] Importer un PGN avec variantes dans un répertoire
@@ -47,7 +62,7 @@
 - PGN de test : les variantes ne portent que sur les coups adverses (un seul coup à jouer par position) ; aucune variante n'est imbriquée, prévoir ce cas dans les tests de J3
 - README.md est encore celui du modèle Tauri (à réécrire au J6)
 - Le plugin opener du modèle est conservé mais pas encore utilisé (le retirer au J6 s'il ne sert toujours pas) ; @tauri-apps/api sert depuis le stockage (`isTauri`, chemins)
-- L'appli n'a plus d'icône d'onglet ; le seul CSS est celui de l'éditeur ; les icônes de src-tauri/icons sont encore celles de Tauri
+- L'appli n'a plus d'icône d'onglet ; les icônes de src-tauri/icons sont encore celles de Tauri
 - react-chessboard 5 : les réglages passent par la prop `options`, et il n'y a pas de choix de promotion intégré (fait maison : PromotionPicker)
 - chess.js n'est importé que dans src/domain/game.ts ; chaque coup est stocké en { san, fen }, comme les futurs nœuds
 - tsconfig.json : `lib` passé à ES2022 (pour `Array.at`)
@@ -61,11 +76,40 @@
 - Fichier corrompu : renommé en `repertoires.corrupted-AAAA-MM-JJTHHMM.json` (deux corruptions dans la même minute écraseraient la première copie) et sauvegarde bloquée tant qu'un chargement n'a pas réussi ; au redémarrage suivant, l'appli repart d'une liste vide
 - React StrictMode lance les effets deux fois en dev : deux `load()` simultanés partagent la même promesse, sinon la copie de secours serait faite deux fois
 - Quand FORMAT_VERSION passera à 2, ajouter la conversion des fichiers v1 dans `parseRepertoires`
-- À retirer au J2 : src/features/repertoires/StorageDebug.tsx (bouton « Sauvegarder un répertoire de test » et compteur)
+- StorageDebug retiré au J2 (T1) ; il est remplacé par `useRepertoires`, `RepertoireList` et `StorageStatus`
+- `useRepertoires` sauvegarde dans un effet qui surveille la liste : chaque nouvelle version est envoyée à la file, sauf celle qui vient d'être chargée (repérée par identité). Pas d'effet de bord dans les fonctions passées à `setState` (React les appelle deux fois en StrictMode), d'où l'id généré avant `setRepertoires`
+- `createSaveQueue` est générique et indépendante de Tauri (testée avec une fausse sauvegarde dont on termine les écritures à la main). Statut « Enregistré » seulement à la fin d'une série d'écritures ; une erreur est retentée à la modification suivante
+- T5 : les couleurs sont des variables CSS dans `src/index.css`, avec `color-scheme: light` pour que boutons et champs restent clairs sous un thème système sombre
 - `npm run tauri add <plugin>` ajoute la dépendance Cargo et npm, l'init dans lib.rs et `<plugin>:default` dans la capability (à restreindre ensuite)
 - .claude/launch.json (non commité) lance `npm run dev` pour l'aperçu navigateur de Claude
+- T2 : `renameRepertoire` (domaine) retire les espaces et renvoie `null` pour un nom vide ; la liste s'en sert à la fois pour désactiver « Enregistrer » et pour produire la nouvelle version passée à `update`
+- T2 : chaque ligne (`RepertoireItem`) a trois modes (vue, renommage, confirmation), avec une `key` différente par mode : sans elle, React réutilise les boutons d'un mode à l'autre et `autoFocus` sur « Annuler » ne s'applique pas
+- T2 : en lecture seule la liste est forcément vide (le chargement a raté) ; les boutons Renommer et Supprimer reçoivent quand même `readOnly`
+- T2 : l'écran éditeur (`EditorScreen`) affichait encore l'échiquier libre ; relié à l'arbre au T3
+- T3 : `lineAt(root, path)` renvoie un `Game` (`startFen` = FEN de la racine) : `MoveList`, `isPromotion` et `sideToMove` servent sans changement
+- T3 : « coup déjà présent » se détecte par identité : `addMove` renvoie le même objet répertoire, donc pas d'`onChange` ni de sauvegarde
+- T3 : en lecture seule, l'échiquier accepte un coup déjà dans l'arbre (c'est de la navigation) et refuse les nouveaux ; on ne peut pas encore y arriver en vrai (liste vide si le chargement rate), testé avec un `readOnly` forcé temporairement
+- T3 : clavier ←, → et Début (`Home`) sur `window`, ignorés dans un champ de saisie (input, textarea, select, contenteditable), avec Ctrl/Alt/Meta ou pendant une promotion. Le bouton « Recommencer » a disparu, remplacé par « Début »
+- T3 : `key={open.id}` sur `EditorScreen` (dans `App`) remet à zéro le chemin, l'orientation et la promotion en attente quand on change de répertoire
+- T3 : si le chemin courant n'existe plus dans l'arbre, l'éditeur retombe sur la racine (à soigner au T4 : après suppression d'une branche, aller au parent)
+- Aperçu navigateur : pour glisser une pièce avec l'outil de Claude, lire la position des cases (`[data-square="e2"]`) à chaque écran, elle bouge quand le texte au-dessus change
+- T4 : la structure affichée est calculée par `layoutTree` (domaine, pur) : une liste de coups et de blocs de variantes ; `VariationTree` ne fait que l'afficher. Le composant `Line` s'appelle lui-même pour chaque variante (rendu récursif)
+- T4 : le numéro noir (« 2… ») s'écrit au début d'une variante et à la reprise de la ligne après un bloc ; numéros lus dans le FEN du parent (`moveNumberLabel`)
+- T4 : le coup courant est gardé visible en ne réglant que `scrollTop` de la boîte de l'arbre (`scrollIntoView` pourrait aussi faire défiler la page)
+- T4 : `MoveList` supprimé (remplacé par l'arbre) ; `moveRows` reste dans `game.ts`, testé, sans utilisateur pour l'instant
+- T4 : lecture seule non retestée dans le navigateur (le bouton de suppression est désactivé par le code)
+- T5 : éditeur en grille à deux colonnes, une seule sous 680 px. L'échiquier suit la hauteur de la fenêtre entre 360 et 480 px (les 140 px retirés dans `BoardEditor.css` sont à revoir si l'en-tête change) ; en dessous, la page défile
+- T5 : pour qu'un long arbre n'allonge pas la page, le contenu de la colonne de droite est en `position: absolute` : il remplit la hauteur donnée par la grille sans y contribuer
+- T5 : un `ResizeObserver` dans `VariationTree` garde le coup courant visible quand la boîte change de taille (fenêtre, confirmation de suppression)
+- T5 : `PromotionPicker` utilise `scrollIntoView({ block: "nearest" })` pour se montrer en entier dans une fenêtre très basse
+- T5 : pendant le chargement, `App` n'affiche ni liste ni éditeur ; après un chargement raté, pas de message « aucun répertoire » (mode non retesté dans le navigateur)
+- Dans les tests, construire les arbres avec des coups « e2e4 » via `addMove` : chercher un coup par son SAN en essayant toutes les cases est bien trop lent
 
 ## Plus tard
 - Import d'une étude Lichess
 - Explications des coups par un LLM
 - Choisir la langue de l'interface (français ou anglais)
+- Modifier les commentaires d'un coup dans l'éditeur (le champ `comment` existe déjà pour l'import PGN)
+- Annuler / rétablir dans l'éditeur
+- Choisir la ligne principale parmi les variantes (réordonner les frères)
+- Thème sombre (pour l'instant le thème clair est imposé, voir `src/index.css`)

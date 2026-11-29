@@ -1,4 +1,4 @@
-import { newGame, playMove, PromotionPiece } from "./game";
+import { Game, newGame, playMove, PromotionPiece } from "./game";
 
 export type RepertoireColor = "white" | "black";
 
@@ -39,6 +39,16 @@ export function createRepertoire(
   return { id, name, color, root: { san: "", fen: START_FEN, children: [] } };
 }
 
+/** Trims the new name. Returns null if nothing is left. */
+export function renameRepertoire(
+  repertoire: Repertoire,
+  name: string,
+): Repertoire | null {
+  const trimmed = name.trim();
+  if (trimmed === "") return null;
+  return { ...repertoire, name: trimmed };
+}
+
 /** Returns the node reached by the path, or null if the path does not exist. */
 export function findNode(
   root: RepertoireNode,
@@ -51,6 +61,23 @@ export function findNode(
     node = child;
   }
   return node;
+}
+
+/**
+ * The moves from the root to the node at `path`, as a game
+ * (so it can be shown with the same helpers as a free game).
+ * Returns null if the path does not exist.
+ */
+export function lineAt(root: RepertoireNode, path: MovePath): Game | null {
+  const game = newGame(root.fen);
+  let node = root;
+  for (const san of path) {
+    const child = node.children.find((candidate) => candidate.san === san);
+    if (!child) return null;
+    game.moves.push({ san: child.san, fen: child.fen });
+    node = child;
+  }
+  return game;
 }
 
 /**

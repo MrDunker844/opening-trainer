@@ -5,8 +5,10 @@ import {
   createRepertoire,
   deleteBranch,
   findNode,
+  lineAt,
   listLines,
   MovePath,
+  renameRepertoire,
   Repertoire,
 } from "./repertoire";
 
@@ -49,6 +51,20 @@ function sample(): Repertoire {
   repertoire = addLine(repertoire, ["e4"], ["c7", "c5"], ["g1", "f3"]);
   return deepFreeze(repertoire);
 }
+
+describe("renameRepertoire", () => {
+  it("trims the name and keeps the id, the color and the moves", () => {
+    const repertoire = sample();
+    const renamed = renameRepertoire(repertoire, "  Giuoco Piano ");
+    expect(renamed).toEqual({ ...repertoire, name: "Giuoco Piano" });
+    expect(renamed?.root).toBe(repertoire.root);
+  });
+
+  it("refuses an empty or blank name", () => {
+    expect(renameRepertoire(sample(), "")).toBeNull();
+    expect(renameRepertoire(sample(), "   ")).toBeNull();
+  });
+});
 
 describe("createRepertoire", () => {
   it("starts from the initial position with no moves", () => {
@@ -150,6 +166,40 @@ describe("findNode", () => {
     ["move past a leaf", ["e4", "c5", "Nf3", "d6"]],
   ])("returns null when the %s is missing", (_, path) => {
     expect(findNode(sample().root, path)).toBeNull();
+  });
+});
+
+describe("lineAt", () => {
+  it("has no moves at the root", () => {
+    expect(lineAt(sample().root, [])).toEqual({ startFen: START_FEN, moves: [] });
+  });
+
+  it("starts from the position of the root", () => {
+    const root = { san: "", fen: "4k3/8/8/8/8/8/8/4K3 b - - 0 12", children: [] };
+
+    expect(lineAt(root, [])?.startFen).toBe(root.fen);
+  });
+
+  it("lists the moves of the path with their SAN and FEN, in order", () => {
+    const repertoire = sample();
+    const line = lineAt(repertoire.root, ["e4", "e5", "Nf3"]);
+
+    expect(line?.moves).toEqual([
+      { san: "e4", fen: findNode(repertoire.root, ["e4"])?.fen },
+      { san: "e5", fen: findNode(repertoire.root, ["e4", "e5"])?.fen },
+      { san: "Nf3", fen: findNode(repertoire.root, ["e4", "e5", "Nf3"])?.fen },
+    ]);
+  });
+
+  it("follows only the branch of the path", () => {
+    const line = lineAt(sample().root, ["e4", "c5", "Nf3"]);
+
+    expect(line?.moves.map((move) => move.san)).toEqual(["e4", "c5", "Nf3"]);
+  });
+
+  it("returns null for a path that does not exist", () => {
+    expect(lineAt(sample().root, ["d4"])).toBeNull();
+    expect(lineAt(sample().root, ["e4", "e5", "Bc4"])).toBeNull();
   });
 });
 

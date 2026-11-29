@@ -10,6 +10,8 @@ import {
 import type { LoadResult } from "./serialization";
 
 export type { LoadResult, SaveResult };
+export { createSaveQueue } from "./saveQueue";
+export type { SaveQueue, SaveStatus } from "./saveQueue";
 
 let storage: RepertoireStorage | null = null;
 
