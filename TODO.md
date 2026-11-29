@@ -87,6 +87,7 @@ Décisions :
 - [x] Le bot joue un coup adverse du répertoire
 - [x] Mauvais coup refusé, nouvel essai, solution après 2 échecs
 - [x] Fin de ligne : message et ligne suivante
+- [x] T3 — Vérifications et merge `j4-training` → `main` : tests manuels de la T2 réussis dans l'appli de bureau
 
 ## J5 — Répétition espacée
 - [ ] Une carte par position où c'est à moi de jouer
