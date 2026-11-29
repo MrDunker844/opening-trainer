@@ -44,7 +44,7 @@ Les transpositions (même position atteinte par deux ordres de coups) sont ignor
 - React + TypeScript strict + Vite
 - chess.js : règles, coups légaux, FEN et SAN
 - react-chessboard : affichage de l'échiquier
-- Parsing PGN avec variantes : chessops (à confirmer au jalon PGN)
+- Parsing PGN avec variantes : @mliebelt/pgn-parser (Apache-2.0), importé uniquement dans src/domain/pgnImport.ts ; export PGN écrit à la main
 - ts-fsrs : algorithme de répétition espacée
 - Stockage : plugin Tauri (store ou fs), fichier JSON
 - Tests : Vitest pour la logique

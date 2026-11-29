@@ -34,9 +34,19 @@ Décisions :
   - À tester : parcours complet créer → saisir → variantes → supprimer → relancer, sans erreur dans la console
 
 ## J3 — Import et export PGN
-- [ ] Importer un PGN avec variantes dans un répertoire
-- [ ] Exporter un répertoire en PGN
-- [ ] Tests Vitest sur les PGN de docs/exemples
+Décisions :
+- Parser : @mliebelt/pgn-parser (Apache-2.0). chessops est écarté : sa licence GPL-3.0-or-later ne convient pas à ce repo MIT. L'export sera écrit à la main (T2)
+- Import dans un nouveau répertoire (nom et couleur choisis) ou fusion dans un répertoire existant
+- Plusieurs parties dans un PGN : toutes fusionnées dans le même répertoire
+- Coup illégal ou ambigu, PGN mal formé, PGN sans aucun coup, position de départ personnalisée ou variante d'échecs : tout l'import est refusé avec un message, rien n'est modifié
+- Plusieurs coups pour moi dans une même position : accepté et signalé
+- Commentaires conservés ; annotations (!, ?, $n) et flèches abandonnées
+- Import et export par fichier et par copier-coller ; l'export vers un fichier utilisera le plugin dialog de Tauri (T3)
+
+- [x] T1 — Logique d'import, sans interface : `playSan` (game.ts), `addMoveBySan`, `setCommentIfMissing` et `positionsWithSeveralMoves` (repertoire.ts), `importPgn` (nouveau `src/domain/pgnImport.ts`, seul à importer le parser) + tests (docs/exemples, variantes imbriquées, fusion, commentaires, roques en zéros, chaque refus)
+- [ ] T2 — Export et aller-retour (export écrit à la main ; import → export → import identique)
+- [ ] T3 — Interface : import (nouveau répertoire ou fusion) et export, par fichier et copier-coller ; plugin dialog de Tauri pour l'export vers un fichier ; afficher les positions signalées
+- [ ] T4 — Vérifications et merge `j3-pgn` → `main`
 
 ## J4 — Mode entraînement
 - [ ] Le bot joue un coup adverse du répertoire
@@ -104,6 +114,14 @@ Décisions :
 - T5 : `PromotionPicker` utilise `scrollIntoView({ block: "nearest" })` pour se montrer en entier dans une fenêtre très basse
 - T5 : pendant le chargement, `App` n'affiche ni liste ni éditeur ; après un chargement raté, pas de message « aucun répertoire » (mode non retesté dans le navigateur)
 - Dans les tests, construire les arbres avec des coups « e2e4 » via `addMove` : chercher un coup par son SAN en essayant toutes les cases est bien trop lent
+- J3 T1 : @mliebelt/pgn-parser 1.4.19 n'est publié qu'en UMD mais marche tel quel avec Vite 8 (build et dev) et Vitest ; ses types sont fournis (`ParseTree`), le type d'un coup se déduit par `ParseTree["moves"][number]` sans importer @mliebelt/pgn-types (dépendance indirecte)
+- J3 T1 : les types du parser mentent un peu : `nag`, `commentDiag` et `gameComment` valent `null` à l'exécution quand ils sont absents ; le code les lit avec `?.` et `??`
+- J3 T1 : le parser réunit les commentaires qui se suivent ; un commentaire écrit avant « 2. » arrive dans `commentAfter` du coup précédent (pas en `commentMove`) ; `commentMove` n'apparaît qu'en début de variante. Un commentaire entre « 2. » et le coup est une erreur de syntaxe
+- J3 T1 : le parser réécrit le coup nul `--` en `Z0` (le message d'erreur affiche donc « Z0 ») ; un SAN impossible comme « Nf9 » est déjà une erreur de syntaxe ; un texte vide donne zéro partie, pas d'erreur
+- J3 T1 : `playSan` n'utilise pas `chess.move(san)` : en mode permissif chess.js accepte « -- » et choisit un coup quand le SAN est ambigu ; en mode strict il refuse une désambiguïsation superflue (« Ngf3 »). Il génère seulement les coups de la pièce nommée (`moves({ verbose: true, piece })`) et refuse s'il en reste 0 ou plus d'un
+- J3 T1 : ordre des frères à l'import : toute la ligne principale est ajoutée avant les variantes de ses coups, sinon une variante plus profonde écrite avant la suite (`2. Nf3 (2. Nf3 d6) 2... Nc6`) passerait devant
+- J3 T1 : le remplacement de `0-0` par `O-O` garde la même longueur de texte, donc les lignes et colonnes des erreurs de syntaxe restent celles du texte saisi
+- J3 T1 : le cas « erreur du parser sans position » est testé en remplaçant le parser par `vi.doMock` puis un `import()` dynamique du module
 
 ## Plus tard
 - Import d'une étude Lichess
