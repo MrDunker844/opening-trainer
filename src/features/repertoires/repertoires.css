@@ -1,21 +1,21 @@
 .storage-status {
-  min-height: 24px;
-  margin: 8px 0;
-  color: #666;
+  margin: 0;
+  color: var(--color-muted);
 }
 
 .storage-status--error,
 .storage-status--blocked {
-  color: #a00;
+  color: var(--color-danger);
 }
 
+/* A whole line of the header for the read-only banner. */
 .storage-status--blocked {
+  flex-basis: 100%;
   max-width: 640px;
-  margin: 8px auto;
   padding: 8px 12px;
-  border: 1px solid #a00;
+  border: 1px solid var(--color-danger);
   border-radius: 6px;
-  background: #fff4f4;
+  background: var(--color-danger-bg);
 }
 
 .storage-status--blocked p {
@@ -32,7 +32,7 @@
 }
 
 .repertoire-list__empty {
-  color: #666;
+  color: var(--color-muted);
 }
 
 .repertoire-list__items {
@@ -60,7 +60,7 @@
 }
 
 .repertoire-list__error {
-  color: #a00;
+  color: var(--color-danger);
 }
 
 .repertoire-list__form fieldset {

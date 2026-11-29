@@ -1,0 +1,47 @@
+/* Page-wide colors. Only a light theme for now: `color-scheme: light` keeps the
+   buttons and fields light even when the system theme is dark. */
+:root {
+  color-scheme: light;
+  --color-bg: #f6f6f4;
+  --color-surface: #fff;
+  --color-text: #222;
+  --color-muted: #555;
+  --color-border: #ccc;
+  --color-accent: #1b66c9;
+  --color-accent-soft: #e4eefc;
+  --color-on-accent: #fff;
+  --color-danger: #a00;
+  --color-danger-bg: #fff4f4;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, sans-serif;
+}
+
+/* At least as high as the window, so the editor can fill the remaining space.
+   It grows (and the page scrolls) when the content does not fit. */
+.app {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 8px 16px 12px;
+  text-align: center;
+}
+
+.app__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  justify-content: center;
+}
+
+.app__header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}

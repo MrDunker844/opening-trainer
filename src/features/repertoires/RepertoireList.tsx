@@ -34,7 +34,15 @@ function RepertoireList({
 
   return (
     <div className="repertoire-list">
-      {COLORS.map((section) => {
+      {/* Read-only means the load failed: we do not know that there is none. */}
+      {repertoires.length === 0 && !readOnly && (
+        <p className="repertoire-list__empty">
+          Aucun répertoire pour l'instant. Écris un nom, choisis ta couleur et
+          clique sur « Créer ».
+        </p>
+      )}
+
+      {repertoires.length > 0 && COLORS.map((section) => {
         const items = repertoires.filter((item) => item.color === section);
         const headingId = `repertoires-${section}`;
         return (

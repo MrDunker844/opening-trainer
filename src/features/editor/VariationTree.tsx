@@ -62,31 +62,45 @@ function VariationTree({ root, currentPath, onSelect }: VariationTreeProps) {
   const items = layoutTree(root);
   const currentKey = currentPath.join(" ");
 
-  // Keeps the current move visible. Only this box is scrolled: scrollIntoView
-  // could also move the page and push the board out of the window.
+  // Keeps the current move visible, after a move and when the box changes size
+  // (window resized, delete confirmation shown). Only this box is scrolled:
+  // scrollIntoView could also move the page and push the board out of the window.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const current = container.querySelector('[aria-current="true"]');
-    if (!current) {
-      container.scrollTop = 0; // Starting position.
-      return;
+    function showCurrentMove(box: HTMLDivElement) {
+      const current = box.querySelector('[aria-current="true"]');
+      if (!current) {
+        box.scrollTop = 0; // Starting position.
+        return;
+      }
+
+      // clientTop and clientHeight leave out the border of the box.
+      const top = box.getBoundingClientRect().top + box.clientTop;
+      const bottom = top + box.clientHeight;
+      const move = current.getBoundingClientRect();
+      if (move.top < top) {
+        box.scrollTop -= top - move.top;
+      } else if (move.bottom > bottom) {
+        box.scrollTop += move.bottom - bottom;
+      }
     }
 
-    const box = container.getBoundingClientRect();
-    const move = current.getBoundingClientRect();
-    if (move.top < box.top) {
-      container.scrollTop -= box.top - move.top;
-    } else if (move.bottom > box.bottom) {
-      container.scrollTop += move.bottom - box.bottom;
-    }
+    // A ResizeObserver also calls its function once when it starts observing.
+    const observer = new ResizeObserver(() => showCurrentMove(container));
+    showCurrentMove(container);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [currentKey]);
 
   return (
     <div ref={containerRef} className="variation-tree">
       {items.length === 0 ? (
-        <p className="variation-tree__empty">Aucun coup joué.</p>
+        <p className="variation-tree__empty">
+          Aucun coup pour l'instant. Joue le premier coup des Blancs sur
+          l'échiquier.
+        </p>
       ) : (
         <Line items={items} currentKey={currentKey} onSelect={onSelect} />
       )}

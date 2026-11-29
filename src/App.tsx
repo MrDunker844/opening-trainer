@@ -12,10 +12,13 @@ function App() {
   const open = repertoires.find((repertoire) => repertoire.id === openId);
 
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", textAlign: "center" }}>
-      <h1>Opening Trainer</h1>
-      <StorageStatus load={load} saveStatus={saveStatus} />
-      {open ? (
+    <main className="app">
+      <header className="app__header">
+        <h1>Opening Trainer</h1>
+        <StorageStatus load={load} saveStatus={saveStatus} />
+      </header>
+      {/* Nothing while loading: an empty list would look like lost data. */}
+      {load.kind === "loading" ? null : open ? (
         <EditorScreen
           // A new editor for each repertoire: path, orientation and pending
           // promotion start again from zero.

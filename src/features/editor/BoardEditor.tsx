@@ -154,97 +154,103 @@ function BoardEditor({ repertoire, readOnly, onChange }: BoardEditorProps) {
 
   return (
     <div className="board-editor">
-      <div className="board-editor__board">
-        <Chessboard
-          options={{
-            id: "editor",
-            position: node.fen,
-            boardOrientation: orientation,
-            allowDragging: pending === null,
-            onPieceDrop: handlePieceDrop,
-          }}
-        />
-        {pending && (
-          <PromotionPicker
-            side={sideToMove(line)}
-            onSelect={handlePromotion}
-            onCancel={() => setPending(null)}
+      <div className="board-editor__main">
+        <div className="board-editor__board">
+          <Chessboard
+            options={{
+              id: "editor",
+              position: node.fen,
+              boardOrientation: orientation,
+              allowDragging: pending === null,
+              onPieceDrop: handlePieceDrop,
+            }}
           />
-        )}
-      </div>
+          {pending && (
+            <PromotionPicker
+              side={sideToMove(line)}
+              onSelect={handlePromotion}
+              onCancel={() => setPending(null)}
+            />
+          )}
+        </div>
 
-      {readOnly && (
-        <p className="board-editor__notice">
-          Lecture seule : on peut parcourir les coups, pas en ajouter.
-        </p>
-      )}
-
-      <div className="board-editor__actions">
-        <button type="button" onClick={goToStart} disabled={!canGoBack}>
-          Début
-        </button>
-        <button
-          type="button"
-          onClick={goBack}
-          disabled={!canGoBack}
-          aria-label="Coup précédent"
-        >
-          ←
-        </button>
-        <button
-          type="button"
-          onClick={goForward}
-          disabled={!canGoForward}
-          aria-label="Coup suivant"
-        >
-          →
-        </button>
-        <button type="button" onClick={handleFlip}>
-          Retourner l'échiquier
-        </button>
-      </div>
-
-      <VariationTree
-        root={repertoire.root}
-        currentPath={path}
-        onSelect={goTo}
-      />
-
-      {confirmingDelete && currentMove ? (
-        // The keys make React create new buttons, so that autoFocus applies.
-        <div
-          key="confirming"
-          className="board-editor__delete"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setConfirmingDelete(false);
-          }}
-        >
-          <span>
-            Supprimer {currentMove} et toute sa suite ? C'est définitif.
-          </span>
-          <button type="button" disabled={readOnly} onClick={handleDelete}>
-            Confirmer la suppression
+        <div className="board-editor__actions">
+          <button type="button" onClick={goToStart} disabled={!canGoBack}>
+            Début
           </button>
-          {/* Focused first, so that pressing Enter twice deletes nothing. */}
           <button
             type="button"
-            autoFocus
-            onClick={() => setConfirmingDelete(false)}
+            onClick={goBack}
+            disabled={!canGoBack}
+            aria-label="Coup précédent"
           >
-            Annuler
+            ←
           </button>
-        </div>
-      ) : (
-        <div key="idle" className="board-editor__delete">
           <button
             type="button"
-            disabled={readOnly || currentMove === null}
-            onClick={() => setConfirmingDelete(true)}
+            onClick={goForward}
+            disabled={!canGoForward}
+            aria-label="Coup suivant"
           >
-            Supprimer cette branche
+            →
+          </button>
+          <button type="button" onClick={handleFlip}>
+            Retourner l'échiquier
           </button>
         </div>
-      )}
+      </div>
+
+      <div className="board-editor__side">
+        <div className="board-editor__side-content">
+          {readOnly && (
+            <p className="board-editor__notice">
+              Lecture seule : on peut parcourir les coups, pas en ajouter.
+            </p>
+          )}
+
+          <VariationTree
+            root={repertoire.root}
+            currentPath={path}
+            onSelect={goTo}
+          />
+
+          {confirmingDelete && currentMove ? (
+            // The keys make React create new buttons, so that autoFocus applies.
+            <div
+              key="confirming"
+              className="board-editor__delete"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setConfirmingDelete(false);
+              }}
+            >
+              <span>
+                Supprimer {currentMove} et toute sa suite ? C'est définitif.
+              </span>
+              <button type="button" disabled={readOnly} onClick={handleDelete}>
+                Confirmer la suppression
+              </button>
+              {/* Focused first, so that pressing Enter twice deletes nothing. */}
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setConfirmingDelete(false)}
+              >
+                Annuler
+              </button>
+            </div>
+          ) : (
+            <div key="idle" className="board-editor__delete">
+              <button
+                type="button"
+                disabled={readOnly || currentMove === null}
+                onClick={() => setConfirmingDelete(true)}
+              >
+                Supprimer cette branche
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
