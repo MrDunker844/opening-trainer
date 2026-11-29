@@ -51,7 +51,7 @@ Les transpositions (même position atteinte par deux ordres de coups) sont ignor
 
 ## Architecture
 - src/domain/ : logique pure, sans React ni Tauri (arbre de répertoire, choix de ligne, révisions), testée avec Vitest
-- src/features/ : repertoires/, editor/, training/
+- src/features/ : repertoires/, editor/, pgn/, training/
 - src/storage/ : seule couche qui parle à Tauri ; repli localStorage pour développer dans le navigateur
 - src-tauri/ : Rust, n'y toucher que si nécessaire
 - Modèle : un répertoire = { id, nom, couleur, racine } ; un nœud = { san, fen, enfants[], commentaire? } ; une carte de révision par nœud où c'est à l'utilisateur de jouer

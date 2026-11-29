@@ -5,8 +5,16 @@ import StorageStatus from "./features/repertoires/StorageStatus";
 import { useRepertoires } from "./features/repertoires/useRepertoires";
 
 function App() {
-  const { repertoires, load, readOnly, saveStatus, create, update, remove } =
-    useRepertoires();
+  const {
+    repertoires,
+    load,
+    readOnly,
+    saveStatus,
+    create,
+    insert,
+    update,
+    remove,
+  } = useRepertoires();
   // Which screen is shown: the list (null) or the editor of one repertoire.
   const [openId, setOpenId] = useState<string | null>(null);
   const open = repertoires.find((repertoire) => repertoire.id === openId);
@@ -33,6 +41,7 @@ function App() {
           repertoires={repertoires}
           readOnly={readOnly}
           onCreate={create}
+          onInsert={insert}
           onOpen={setOpenId}
           onUpdate={update}
           onRemove={remove}

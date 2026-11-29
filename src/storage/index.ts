@@ -1,4 +1,6 @@
 // The only module the rest of the app imports for saving: nothing else talks to Tauri.
+export { savePgnFile } from "./pgnFile";
+export type { SaveFileResult } from "./pgnFile";
 import { isTauri } from "@tauri-apps/api/core";
 import type { Repertoire } from "../domain/repertoire";
 import { createBrowserBackend, createTauriBackend } from "./backends";

@@ -63,6 +63,12 @@
   color: var(--color-danger);
 }
 
+.repertoire-list__import {
+  display: flex;
+  max-width: 640px;
+  margin: 12px auto 0;
+}
+
 .repertoire-list__form fieldset {
   display: flex;
   flex-wrap: wrap;

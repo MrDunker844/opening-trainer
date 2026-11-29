@@ -1,6 +1,11 @@
 import { moveNumberLabel } from "./moveNumber";
 import { Repertoire, RepertoireNode } from "./repertoire";
 
+/** Characters Windows forbids in a file name, control characters included. */
+const FORBIDDEN_IN_FILE_NAME = /[<>:"/\\|?*\u0000-\u001f]/g;
+/** Names Windows keeps for devices, even with an extension. */
+const RESERVED_FILE_NAME = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i;
+
 /**
  * The repertoire as a single PGN game. The first child of a node is the main
  * line, its siblings are variations written in parentheses right after it.
@@ -15,6 +20,22 @@ export function exportPgn(repertoire: Repertoire): string {
   ];
 
   return `${formatHeaders(repertoire.name)}\n\n${movetext.join(" ")}\n`;
+}
+
+/**
+ * File name proposed for the export: the name without the characters Windows
+ * forbids, nor spaces and dots at both ends. "repertoire" if nothing usable is
+ * left, which includes the names reserved by Windows (CON, NUL, COM1…).
+ */
+export function pgnFileName(name: string): string {
+  const cleaned = name
+    .replace(FORBIDDEN_IN_FILE_NAME, "")
+    .replace(/^[\s.]+|[\s.]+$/g, "");
+  // "con.old" is reserved too: only what comes before the first dot counts.
+  const stem = cleaned.split(".")[0].trimEnd();
+  const usable = cleaned !== "" && !RESERVED_FILE_NAME.test(stem);
+
+  return `${usable ? cleaned : "repertoire"}.pgn`;
 }
 
 function formatHeaders(name: string): string {

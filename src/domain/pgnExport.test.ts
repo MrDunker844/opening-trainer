@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import italianPgn from "../../docs/exemples/blancs-italienne.pgn?raw";
 import caroKannPgn from "../../docs/exemples/noirs-caro-kann.pgn?raw";
-import { exportPgn } from "./pgnExport";
+import { exportPgn, pgnFileName } from "./pgnExport";
 import { importPgn } from "./pgnImport";
 import {
   createRepertoire,
@@ -121,6 +121,35 @@ describe("exportPgn", () => {
     );
     expect(listLines(imported.root)).toEqual([["e4", "e5"]]);
     expect(exportPgn(imported)).toBe(pgn);
+  });
+});
+
+describe("pgnFileName", () => {
+  it.each([
+    ["Italian game", "Italian game.pgn"],
+    ["Défense Caro-Kann (v2.1)", "Défense Caro-Kann (v2.1).pgn"],
+    ['a<b>c:d"e/f\\g|h?i*j', "abcdefghij.pgn"],
+    ["line\r\nbreak\ttab\u0000", "linebreaktab.pgn"],
+    ["  ..Spaces and dots.. . ", "Spaces and dots.pgn"],
+    ["Console", "Console.pgn"],
+    ["COM10", "COM10.pgn"],
+  ])("turns %j into %s", (name, expected) => {
+    expect(pgnFileName(name)).toBe(expected);
+  });
+
+  it.each([
+    "",
+    "   ",
+    "...",
+    '<>:"/\\|?*',
+    "CON",
+    "nul",
+    "Com1",
+    "LPT9",
+    "aux.old",
+    "con .x",
+  ])("falls back to repertoire.pgn for %j", (name) => {
+    expect(pgnFileName(name)).toBe("repertoire.pgn");
   });
 });
 

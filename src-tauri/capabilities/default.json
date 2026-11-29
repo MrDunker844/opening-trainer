@@ -11,6 +11,7 @@
     "fs:allow-write-text-file",
     "fs:allow-rename",
     "fs:allow-mkdir",
-    "fs:scope-appdata"
+    "fs:scope-appdata",
+    "dialog:allow-save"
   ]
 }

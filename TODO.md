@@ -45,7 +45,15 @@ Décisions :
 
 - [x] T1 — Logique d'import, sans interface : `playSan` (game.ts), `addMoveBySan`, `setCommentIfMissing` et `positionsWithSeveralMoves` (repertoire.ts), `importPgn` (nouveau `src/domain/pgnImport.ts`, seul à importer le parser) + tests (docs/exemples, variantes imbriquées, fusion, commentaires, roques en zéros, chaque refus)
 - [x] T2 — Export et aller-retour, sans interface : `exportPgn` (nouveau `src/domain/pgnExport.ts`, écrit à la main) + tests (texte exact, export → import → export identique) ; message du coup nul corrigé
-- [ ] T3 — Interface : import (nouveau répertoire ou fusion) et export, par fichier et copier-coller ; plugin dialog de Tauri pour l'export vers un fichier ; afficher les positions signalées
+- [x] T3 — Interface : import (nouveau répertoire depuis la liste, fusion depuis l'éditeur) par collage ou fichier `.pgn`, compte rendu avec les positions à plusieurs coups ; export (copier, enregistrer dans un fichier avec le plugin dialog). Panneaux dans `src/features/pgn/`, enregistrement dans `src/storage/pgnFile.ts`
+  - À tester dans l'appli de bureau (`npm run tauri dev`) :
+    - « Exporter en PGN » puis « Enregistrer dans un fichier » : la fenêtre propose le nom du répertoire en `.pgn` ; « Annuler » ne crée rien et n'affiche rien
+    - Enregistrer hors du dossier de l'appli (Bureau, Documents) : « Fichier enregistré. », le fichier s'ouvre avec le bon texte ; recommencer sur le même fichier pour le remplacer
+    - Un nom avec des accents ou des caractères interdits (`Défense : "Caro"`) donne un nom de fichier correct
+    - « Copier » puis coller dans le Bloc-notes
+    - « Choisir un fichier » : la fenêtre filtre les `.pgn`, la zone se remplit, les accents des commentaires sont corrects ; le même fichier peut être choisi deux fois
+    - Importer le fichier exporté dans un nouveau répertoire, relancer l'appli : tout est toujours là
+    - Aucune erreur dans la console (clic droit → Inspecter)
 - [ ] T4 — Vérifications et merge `j3-pgn` → `main`
 
 ## J4 — Mode entraînement
@@ -128,6 +136,15 @@ Décisions :
 - J3 T2 : deux séquences d'un commentaire sont modifiées à l'export, et elles ne peuvent venir que d'un commentaire « ; » importé : « } » devient « ) », et « [% » devient « [ % » (entre accolades, le parser efface la commande ou refuse le PGN)
 - J3 T2 : le parser garde tels quels entre accolades les doubles espaces, les retours à la ligne (Windows compris), « { », « ; » et la barre oblique inverse ; l'export ne coupe donc pas les lignes
 - J3 T2 : `moveNumberLabel` renvoie « … » (interface) ; l'export le remplace par « ... »
+- J3 T3 : plugin dialog ajouté, seul `dialog:allow-save` est autorisé. La portée fs reste `$APPDATA` : `save()` autorise en plus le fichier choisi, jusqu'à la fermeture de l'appli
+- J3 T3 : `file.text()` lit en UTF-8 : les accents d'un PGN écrit en Latin-1 (vieux logiciels) seraient abîmés dans les commentaires
+- J3 T3 : un `input type="file"` ne signale pas deux fois le même fichier : sa valeur est vidée après chaque choix
+- J3 T3 : après un import réussi, le formulaire est remplacé par le compte rendu : le même PGN ne peut pas créer deux répertoires par un double clic
+- J3 T3 : dans le navigateur, l'enregistrement est un téléchargement dont l'appli ignore la suite (« Téléchargement lancé. »)
+- J3 T3 : dès 680 px, l'en-tête de l'éditeur ne passe plus à la ligne (le nom est coupé par « … ») : sa hauteur fait partie des 140 px de `BoardEditor.css`
+- J3 T3 : `BoardEditor` reçoit `sidePanel`, affiché à la place de l'arbre ; l'échiquier reste monté, la position courante est conservée
+- J3 T3 : `formatLine` est maintenant dans `moveNumber.ts` ; `insert` (useRepertoires) sert aussi à `create`
+- J3 T3 : pas de tests de composants ; l'interface a été vérifiée dans l'aperçu navigateur (copie et téléchargement interceptés)
 
 ## Plus tard
 - Import d'une étude Lichess

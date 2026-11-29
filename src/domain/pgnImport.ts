@@ -1,6 +1,6 @@
 import { parseGames, ParseTree } from "@mliebelt/pgn-parser";
 import { newGame } from "./game";
-import { moveNumberLabel } from "./moveNumber";
+import { formatLine, moveNumberLabel } from "./moveNumber";
 import {
   addMoveBySan,
   lineAt,
@@ -155,20 +155,6 @@ function illegalMoveMessage(
     `Partie ${state.gameNumber} : coup ${moveNumberLabel(parentFen, true)} ` +
     `${move} illégal ou ambigu ${where}.`
   );
-}
-
-/** "1. e4 e5 2. Nf3", numbers read from the positions. */
-function formatLine(
-  startFen: string,
-  moves: readonly { san: string; fen: string }[],
-): string {
-  return moves
-    .map((move, index) => {
-      const parentFen = index === 0 ? startFen : moves[index - 1].fen;
-      const label = moveNumberLabel(parentFen, index === 0);
-      return label === "" ? move.san : `${label} ${move.san}`;
-    })
-    .join(" ");
 }
 
 /** Reason why the game cannot be imported, or null if it starts normally. */
