@@ -148,9 +148,12 @@ function illegalMoveMessage(
       ? `après ${formatLine(line.startFen, line.moves)}`
       : "au début de la partie";
 
+  // The parser rewrites the null move "--" as "Z0": show what was written.
+  const move = san === "Z0" ? "--" : san;
+
   return (
     `Partie ${state.gameNumber} : coup ${moveNumberLabel(parentFen, true)} ` +
-    `${san} illégal ou ambigu ${where}.`
+    `${move} illégal ou ambigu ${where}.`
   );
 }
 

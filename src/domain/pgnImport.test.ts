@@ -295,7 +295,11 @@ describe("importPgn refusals", () => {
       "1. d4 d5 2. Nf3 Nf6 3. Nd2 *",
       "Partie 1 : coup 3. Nd2 illégal ou ambigu après 1. d4 d5 2. Nf3 Nf6.",
     ],
-    ["a null move", "1. e4 -- 2. d4 *", /^Partie 1 : coup 1… \S+ illégal ou ambigu après 1\. e4\.$/],
+    [
+      "a null move",
+      "1. e4 -- 2. d4 *",
+      "Partie 1 : coup 1… -- illégal ou ambigu après 1. e4.",
+    ],
     ["an unclosed variation", "1. e4 e5 (1... c5 2. Nf3", "PGN mal formé (ligne 1, colonne 25)."],
     ["any text", "hello world", /^PGN mal formé \(ligne 1, colonne \d+\)\.$/],
     ["an empty text", "", "Le PGN ne contient aucun coup."],
