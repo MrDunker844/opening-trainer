@@ -131,6 +131,8 @@ describe("pgnFileName", () => {
     ['a<b>c:d"e/f\\g|h?i*j', "abcdefghij.pgn"],
     ["line\r\nbreak\ttab\u0000", "linebreaktab.pgn"],
     ["  ..Spaces and dots.. . ", "Spaces and dots.pgn"],
+    ['Défense : "Caro"', "Défense Caro.pgn"],
+    ["Many    spaces  <>  here", "Many spaces here.pgn"],
     ["Console", "Console.pgn"],
     ["COM10", "COM10.pgn"],
   ])("turns %j into %s", (name, expected) => {

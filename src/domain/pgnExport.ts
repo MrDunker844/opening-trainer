@@ -24,12 +24,14 @@ export function exportPgn(repertoire: Repertoire): string {
 
 /**
  * File name proposed for the export: the name without the characters Windows
- * forbids, nor spaces and dots at both ends. "repertoire" if nothing usable is
- * left, which includes the names reserved by Windows (CON, NUL, COM1…).
+ * forbids, nor spaces and dots at both ends, with consecutive spaces reduced to
+ * one. "repertoire" if nothing usable is left, which includes the names
+ * reserved by Windows (CON, NUL, COM1…).
  */
 export function pgnFileName(name: string): string {
   const cleaned = name
     .replace(FORBIDDEN_IN_FILE_NAME, "")
+    .replace(/\s{2,}/g, " ")
     .replace(/^[\s.]+|[\s.]+$/g, "");
   // "con.old" is reserved too: only what comes before the first dot counts.
   const stem = cleaned.split(".")[0].trimEnd();
