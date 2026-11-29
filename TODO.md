@@ -57,11 +57,37 @@ Décisions :
 - [x] T4 — Vérifications et merge `j3-pgn` → `main` : tests manuels dans l'appli de bureau (liste ci-dessus) et ouverture d'un export dans une étude Lichess réussis ; nom de fichier proposé sans espaces consécutives
 
 ## J4 — Mode entraînement
-À trancher : accepter tout coup préparé quand une position en a plusieurs.
+Décisions :
+- Une ligne = un chemin de la racine à une feuille. Les lignes s'enchaînent dans un ordre aléatoire sans répétition : une ligne ne revient qu'une fois toutes les autres terminées ; un nouveau tour ne commence pas par la ligne qui vient de finir (sauf ligne unique)
+- Chaque ligne en cours a une ligne cible : le bot joue ses coups
+- Tout coup préparé est accepté. S'il quitte la cible, celle-ci devient la première ligne pas encore vue de la file qui passe par ce coup, sinon une ligne au hasard qui y passe
+- Coup légal hors répertoire = échec, nouvel essai ; après 2 échecs, les solutions (tous les coups préparés, celui de la cible en premier) sont données, et il faut jouer un coup préparé pour continuer ; le compteur repart à 0 à la position suivante. Un coup illégal ne compte pas
+- La ligne finit sur une feuille (coup du bot ou le mien) : la ligne réellement jouée est marquée vue ; la suivante démarre par une action explicite, après un message
+- Pour un répertoire Noirs, le bot commence ; un répertoire sans coup ne lance pas d'entraînement ; le hasard est injecté (`random`, `Math.random` par défaut)
+- Boutons « S'entraîner » dans la liste et dans l'éditeur
+- Après 2 échecs, tous les coups préparés de la position sont montrés par des flèches, puis l'utilisateur en joue un
+- Les commentaires de mon dernier coup et de la réponse du bot restent affichés jusqu'à mon coup suivant (avant mon premier coup : depuis la position initiale)
+- Le bot répond après environ 0,5 s
+- Toujours tout le répertoire en v1 ; rien n'est enregistré au J4
 
-- [ ] Le bot joue un coup adverse du répertoire
-- [ ] Mauvais coup refusé, nouvel essai, solution après 2 échecs
-- [ ] Fin de ligne : message et ligne suivante
+- [x] T1 — Logique d'entraînement : `src/domain/training.ts` (`startTraining`, `playBotMove`, `playUserMove`, `nextLine`) + tests ; `moveSquares` (game.ts) et `repertoireSide` (repertoire.ts)
+- [x] T2 — Interface d'entraînement : `src/features/training/` (`useTraining`, `TrainingScreen`, `TrainingPanel`), boutons « S'entraîner », écran liste / éditeur / entraînement dans `App` ; `leftTarget`, `newRound`, `roundProgress` et `FAILURES_BEFORE_SOLUTION` (training.ts) + tests
+  - À tester dans l'appli de bureau (`npm run tauri dev`) :
+    - « S'entraîner » est grisé pour un répertoire sans coup (infobulle), dans la liste et dans l'éditeur ; « Quitter » revient à l'écran de départ
+    - Blancs : jouer une ligne entière ; le bot répond après environ une demi-seconde ; « Ligne terminée », la ligne jouée, puis Entrée lance la suivante
+    - Noirs : échiquier retourné, le bot joue le premier coup
+    - Pendant que le bot « réfléchit » et en fin de ligne, aucune pièce ne se glisse ; un coup illégal revient sans message
+    - Deux coups hors répertoire : « (1/2) » puis « (2/2) », flèche et « Solution : … » ; les flèches disparaissent au coup préparé suivant
+    - Dans une position à deux coups préparés : deux flèches et « Solutions : …, … » ; jouer l'un ou l'autre continue
+    - Ajouter dans l'éditeur un second coup à ma couleur, puis le jouer à la place du premier : message « pas celui de la ligne prévue »
+    - Finir toutes les lignes : « Nouveau tour » et compteur à 0
+    - Les commentaires importés d'un PGN (mon coup, puis la réponse du bot) restent affichés jusqu'à mon coup suivant
+    - Promotion : le choix s'ouvre, une mauvaise pièce compte comme un échec
+    - Quitter pendant que le bot réfléchit ; aucune erreur dans la console (clic droit → Inspecter)
+- [x] Le bot joue un coup adverse du répertoire
+- [x] Mauvais coup refusé, nouvel essai, solution après 2 échecs
+- [x] Fin de ligne : message et ligne suivante
+- [x] T3 — Vérifications et merge `j4-training` → `main` : tests manuels de la T2 réussis dans l'appli de bureau
 
 ## J5 — Répétition espacée
 - [ ] Une carte par position où c'est à moi de jouer
@@ -147,6 +173,24 @@ Décisions :
 - J3 T3 : `BoardEditor` reçoit `sidePanel`, affiché à la place de l'arbre ; l'échiquier reste monté, la position courante est conservée
 - J3 T3 : `formatLine` est maintenant dans `moveNumber.ts` ; `insert` (useRepertoires) sert aussi à `create`
 - J3 T3 : pas de tests de composants ; l'interface a été vérifiée dans l'aperçu navigateur (copie et téléchargement interceptés)
+- J4 T1 : les nœuds ne stockent que `{ san, fen }` ; les cases de la flèche viennent de `moveSquares(fen, san)` (game.ts, SAN canonique)
+- J4 T1 : le coup du bot est une action séparée (`playBotMove`) pour que l'interface mette le délai ; une action hors tour renvoie `null` ; un coup illégal renvoie le même objet session ; une promotion sans pièce est illégale (appeler `isPromotion` avant)
+- J4 T1 : rien de dérivable n'est stocké : position = `lineAt(root, path)`, total = `listLines(root).length`, tour terminé = `line-over` avec une file vide. La session garde le répertoire tel qu'au démarrage
+- J4 T1 : à T2, appeler les actions hors des fonctions passées à `setState` (elles tirent au hasard et il faut lire l'issue du coup)
+- J4 T1 : conséquence des règles : si je choisis toujours le même coup dans une position qui en a plusieurs, les lignes des autres coups restent dans la file et le tour ne se termine pas (même après l'affichage de la solution, tout coup préparé est accepté). À observer à l'usage
+- J4 T1 : dans les tests, `random = () => 0.999` garde l'ordre des lignes (Fisher-Yates sans échange)
+- J4 T2 : `TrainingScreen` réutilise les classes de `BoardEditor.css` (`editor-screen`, `board-editor…`, promotion) : même grille et même taille d'échiquier. À extraire dans une mise en page commune si l'une des deux pages change
+- J4 T2 : le coup du bot part d'un effet avec `setTimeout`, annulé par son nettoyage : un seul coup en StrictMode, rien après « Quitter »
+- J4 T2 : flèche = `options.arrows` de react-chessboard (`startSquare`, `endSquare`, `color`, une variable CSS convient) ; `allowDrawingArrows: false` empêche d'en dessiner à la main
+- J4 T2 : `autoFocus` suffit pour « Ligne suivante », même quand la ligne finit sur un glisser ; un clic ailleurs enlève ce focus
+- J4 T2 : une ligne déjà vue et rejouée ne fait pas avancer le compteur « Lignes faites » (même cause que la note T1 sur le tour qui ne finit pas)
+- J4 T2 : à 680 px de large, le troisième bouton ne laisse qu'environ 60 px au nom dans l'en-tête de l'éditeur ; à 800 px (taille de la fenêtre au lancement) il tient en entier
+- J4 T2 : quitter l'entraînement remonte l'éditeur, qui repart de la position initiale (choix assumé)
+- Aperçu navigateur : les répertoires de test peuvent être construits avec `importPgn` en important les modules `/src/domain/…` depuis la console ; sauvegarder puis restaurer la clé `opening-trainer.repertoires`
+- J4 correction : `solution` est devenu `solutions` (liste vide avant 2 échecs) ; `currentComments(session)` remonte jusqu'au dernier nœud atteint par un de mes coups (ou la racine), pour que son commentaire survive à la réponse du bot
+- J4 correction : react-chessboard identifie une flèche par ses deux cases : deux promotions préparées partagent une seule flèche (sinon clés React en double)
+- J4 correction : deux solutions sur la même diagonale (Bc4 et Bb5) se superposent ; les deux pointes restent visibles
+- Aperçu navigateur : si `npm run tauri dev` tourne, Vite refuse un second serveur : ouvrir http://localhost:1420 sans le démarrer
 
 ## Plus tard
 - Import d'une étude Lichess

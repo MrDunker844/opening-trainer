@@ -1,0 +1,66 @@
+/* The page layout comes from BoardEditor.css; only the panel is styled here. */
+.training-panel {
+  /* Takes the height of the column and scrolls by itself (long comment). */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.training-panel p {
+  margin: 0;
+}
+
+.training-panel__messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.training-panel__progress {
+  color: var(--color-muted);
+}
+
+/* « Nouveau tour » moves to the next line as a whole in a narrow panel. */
+.training-panel__progress strong {
+  display: inline-block;
+}
+
+.training-panel__turn,
+.training-panel__solution {
+  font-weight: 600;
+}
+
+.training-panel__info {
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--color-accent-soft);
+}
+
+.training-panel__error {
+  color: var(--color-danger);
+}
+
+.training-panel button {
+  align-self: flex-start;
+}
+
+.training-panel__comment {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  white-space: pre-wrap;
+}
+
+/* Narrow window: the panel is under the board and the page scrolls. */
+@media (max-width: 679px) {
+  .training-panel {
+    flex: none;
+  }
+}

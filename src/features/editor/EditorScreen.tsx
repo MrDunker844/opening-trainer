@@ -11,11 +11,18 @@ interface EditorScreenProps {
   readOnly: boolean;
   onChange: (repertoire: Repertoire) => void;
   onBack: () => void;
+  onTrain: () => void;
 }
 
 type Panel = "import" | "export";
 
-function EditorScreen({ repertoire, readOnly, onChange, onBack }: EditorScreenProps) {
+function EditorScreen({
+  repertoire,
+  readOnly,
+  onChange,
+  onBack,
+  onTrain,
+}: EditorScreenProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const importButton = useRef<HTMLButtonElement>(null);
   const exportButton = useRef<HTMLButtonElement>(null);
@@ -64,6 +71,14 @@ function EditorScreen({ repertoire, readOnly, onChange, onBack }: EditorScreenPr
         </h2>
         <p>Répertoire {COLOR_LABELS[repertoire.color]}</p>
         <div className="editor-screen__tools">
+          <button
+            type="button"
+            disabled={!hasMoves}
+            title={hasMoves ? undefined : "Ajoute d'abord des coups"}
+            onClick={onTrain}
+          >
+            S'entraîner
+          </button>
           <button
             ref={importButton}
             type="button"

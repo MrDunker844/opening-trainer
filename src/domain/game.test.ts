@@ -4,6 +4,7 @@ import {
   Game,
   isPromotion,
   moveRows,
+  moveSquares,
   newGame,
   playMove,
   playSan,
@@ -186,6 +187,25 @@ describe("playSan", () => {
 
   it.each(["--", "Z0"])("refuses the null move %s", (san) => {
     expect(playSan(START, san)).toBeNull();
+  });
+});
+
+describe("moveSquares", () => {
+  it("gives the squares of a move written in SAN", () => {
+    expect(moveSquares(newGame().startFen, "Nf3")).toEqual({
+      from: "g1",
+      to: "f3",
+    });
+  });
+
+  it("gives the king's squares for castling", () => {
+    const fen = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";
+
+    expect(moveSquares(fen, "O-O-O")).toEqual({ from: "e1", to: "c1" });
+  });
+
+  it("returns null when no legal move has this SAN", () => {
+    expect(moveSquares(newGame().startFen, "e5")).toBeNull();
   });
 });
 

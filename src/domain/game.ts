@@ -114,6 +114,20 @@ export function playSan(fen: string, san: string): PlayedMove | null {
   return { san: move.san, fen: move.after };
 }
 
+/**
+ * Start and destination squares of a move written in canonical SAN (as returned
+ * by `playMove` and `playSan`). Returns null if no legal move has that SAN.
+ */
+export function moveSquares(
+  fen: string,
+  san: string,
+): { from: string; to: string } | null {
+  const move = new Chess(fen)
+    .moves({ verbose: true })
+    .find((candidate) => candidate.san === san);
+  return move ? { from: move.from, to: move.to } : null;
+}
+
 /** Groups the moves by move number, as written in a score sheet. */
 export function moveRows(game: Game): MoveRow[] {
   const start = new Chess(game.startFen);

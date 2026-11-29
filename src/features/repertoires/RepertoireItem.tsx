@@ -5,6 +5,7 @@ interface RepertoireItemProps {
   repertoire: Repertoire;
   readOnly: boolean;
   onOpen: (id: string) => void;
+  onTrain: (id: string) => void;
   onUpdate: (repertoire: Repertoire) => void;
   onRemove: (id: string) => void;
 }
@@ -14,16 +15,21 @@ type Mode =
   | { readonly kind: "renaming"; readonly draft: string }
   | { readonly kind: "confirming" };
 
-/** One row of the list: open, rename in place, or delete after a confirmation. */
+/**
+ * One row of the list: open, train, rename in place, or delete after a
+ * confirmation.
+ */
 function RepertoireItem({
   repertoire,
   readOnly,
   onOpen,
+  onTrain,
   onUpdate,
   onRemove,
 }: RepertoireItemProps) {
   const [mode, setMode] = useState<Mode>({ kind: "view" });
   const close = () => setMode({ kind: "view" });
+  const hasMoves = repertoire.root.children.length > 0;
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") close();
@@ -108,6 +114,15 @@ function RepertoireItem({
         onClick={() => onOpen(repertoire.id)}
       >
         {repertoire.name}
+      </button>
+      <button
+        type="button"
+        aria-label={`S'entraîner sur ${repertoire.name}`}
+        title={hasMoves ? undefined : "Ajoute d'abord des coups"}
+        disabled={!hasMoves}
+        onClick={() => onTrain(repertoire.id)}
+      >
+        S'entraîner
       </button>
       <button
         type="button"
