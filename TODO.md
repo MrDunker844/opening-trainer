@@ -1,7 +1,7 @@
 # TODO — opening-trainer
 
 ## Reprise
-- **18/12/2026** — Branche `j5-spaced-repetition` (poussée), J5 T1 faite : `src/domain/review.ts` + 29 tests, 300 tests verts, `tsc` et `npm run build` OK. Décisions J5 validées (voir la section J5). Prochaine tâche : **J5 T2** (format JSON v2 avec les cartes dans `src/storage/serialization.ts`, dates ISO reconverties en `Date`, `cardId` obligatoire, conversion des fichiers v1). Modèle conseillé : Sonnet 5.5, niveau par défaut. Piège : `ts-fsrs` 6 refuse une carte dont les dates sont du texte (voir Découvertes J5 T1).
+- **18/12/2026** — Branche `j5-spaced-repetition`, J5 T2 faite : format JSON v2 avec les cartes de révision dans `src/storage/serialization.ts`, 311 tests verts, `tsc` et `npm run build` OK. Prochaine tâche : **J5 T3** (choix des lignes à réviser et notation dans `training.ts`, enregistrement dans `useTraining`, fin des révisions puis entraînement libre). Modèle conseillé : Opus 5.5, niveau high (logique de `src/domain/` et premier chargement de ts-fsrs dans la WebView).
 
 ## J0 — Installation
 - [x] Prérequis Tauri installés (Node 26 LTS, WebView2, Rust stable-msvc, C++ Build Tools 2022), npm run tauri dev ouvre une fenêtre
@@ -103,7 +103,7 @@ Décisions :
 - Compteur dans la liste des répertoires et dans l'éditeur
 
 - [x] T1 — Domaine : `src/domain/review.ts` (`createReviewScheduler`, `gradeFor`, `endOfDay`, `hasCard`, `isDue`, `dueCount`, `linesWithDueCount`, `pickDueLine`, `recordReview`) + tests ; champ `review` et `setReviewCard` (repertoire.ts) ; dépendance ts-fsrs
-- [ ] T2 — Stockage : format JSON v2 avec les cartes (dates en texte ISO, validées à la lecture), conversion des fichiers v1, tests
+- [x] T2 — Stockage : format JSON v2 avec les cartes (dates en texte ISO, validées à la lecture), conversion des fichiers v1, tests
 - [ ] T3 — Entraînement : choix des lignes à réviser et notation dans `training.ts`, enregistrement dans `useTraining`, fin des révisions et entraînement libre
 - [ ] T4 — Compteur « à réviser aujourd'hui », tests manuels dans l'appli de bureau, merge `j5-spaced-repetition` → `main`
 - [ ] Une carte par position où c'est à moi de jouer
@@ -211,6 +211,8 @@ Décisions :
 - J5 T1 : une carte ts-fsrs 6 a `dueAt`, `lastReviewAt` (objets `Date`) et un `cardId` obligatoire ; `review()` refuse une carte dont les dates sont du texte (« Expected valid Date fields ») : la T2 doit reconvertir les dates après `JSON.parse`
 - J5 T1 : avec les réglages par défaut, une carte nouvelle notée Again revient après 1 min, Hard après environ 14 h, Good après environ 5 jours ; le fuzz (décalage aléatoire des longs intervalles) est désactivé pour des dates reproductibles
 - J5 T1 : `review.ts` n'est pas encore importé par l'appli : le build Vite le laisse de côté, le chargement du modèle dans la WebView sera vérifié à la T3
+- J5 T2 : `JSON.stringify` écrit seul les `Date` en texte ISO ; à la lecture, `readReviewCard` reconstruit la carte champ par champ (nombres finis, `state` 0 à 3, `scheduleStatus`, `cardId` non vide, dates valides, `lastReviewAt` peut valoir `null`). L'objet construit est typé `ReviewCard` : si ts-fsrs ajoute ou renomme un champ, `tsc` le signale
+- J5 T2 : un fichier v1 est lu comme un v2 sans carte (un champ `review` égaré y est ignoré) et réécrit en v2 à la prochaine sauvegarde : pas d'étape de conversion à part
 
 ## Plus tard
 - Import d'une étude Lichess

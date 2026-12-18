@@ -3,12 +3,18 @@ import type {
   RepertoireColor,
   RepertoireNode,
 } from "../domain/repertoire";
+import type { ReviewCard } from "../domain/review";
 
 /**
  * Version of the JSON file format. Bump it when the format changes, and make
  * `parseRepertoires` convert files written with the older versions.
+ *
+ * - 1: repertoires (id, name, color) and their tree of moves (san, fen,
+ *   children, comment)
+ * - 2: optional `review` card on a node (spaced repetition), dates written as
+ *   ISO text. A version 1 file is read as a version 2 file without any card.
  */
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 export type LoadResult =
   | { readonly ok: true; readonly repertoires: Repertoire[] }
@@ -39,8 +45,67 @@ function describeNode(path: readonly string[]): string {
     : `le nœud « ${path.join(" > ")} »`;
 }
 
+const STATES = [0, 1, 2, 3] as const;
+const SCHEDULE_STATUSES = ["new", "learning", "review"] as const;
+
+function isOneOf<T>(values: readonly T[], value: unknown): value is T {
+  return values.includes(value as T);
+}
+
+/**
+ * Reads a card written by `JSON.stringify`: its dates are ISO text, turned back
+ * into `Date` objects because ts-fsrs refuses text dates.
+ */
+function readReviewCard(value: unknown, label: string): ReviewCard {
+  const cardLabel = `${label} a une carte de révision (review)`;
+  if (!isRecord(value)) throw new FormatError(`${cardLabel} qui n'est pas un objet`);
+
+  const readNumber = (key: string): number => {
+    const field = value[key];
+    if (typeof field !== "number" || !Number.isFinite(field)) {
+      throw new FormatError(`${cardLabel} sans nombre valide dans ${key}`);
+    }
+    return field;
+  };
+  const readDate = (key: string): Date => {
+    const field = value[key];
+    const date = typeof field === "string" ? new Date(field) : undefined;
+    if (date === undefined || Number.isNaN(date.getTime())) {
+      throw new FormatError(`${cardLabel} sans date valide dans ${key}`);
+    }
+    return date;
+  };
+
+  const { cardId, state, scheduleStatus, lastReviewAt } = value;
+  if (typeof cardId !== "string" || cardId === "") {
+    throw new FormatError(`${cardLabel} sans identifiant (cardId)`);
+  }
+  if (!isOneOf(STATES, state)) {
+    throw new FormatError(`${cardLabel} avec un état (state) invalide`);
+  }
+  if (!isOneOf(SCHEDULE_STATUSES, scheduleStatus)) {
+    throw new FormatError(`${cardLabel} avec un statut (scheduleStatus) invalide`);
+  }
+
+  return {
+    cardId,
+    state,
+    scheduleStatus,
+    stability: readNumber("stability"),
+    stabilityFast: readNumber("stabilityFast"),
+    difficulty: readNumber("difficulty"),
+    reps: readNumber("reps"),
+    lapses: readNumber("lapses"),
+    scheduledDays: readNumber("scheduledDays"),
+    learningStep: readNumber("learningStep"),
+    dueAt: readDate("dueAt"),
+    lastReviewAt: lastReviewAt === null ? null : readDate("lastReviewAt"),
+  };
+}
+
 function readNode(
   value: unknown,
+  version: number,
   repertoireLabel: string,
   path: readonly string[],
 ): RepertoireNode {
@@ -72,7 +137,7 @@ function readNode(
       isRecord(child) && typeof child.san === "string" && child.san !== ""
         ? child.san
         : `coup suivant n°${index + 1}`;
-    return readNode(child, repertoireLabel, [...path, childSan]);
+    return readNode(child, version, repertoireLabel, [...path, childSan]);
   });
 
   const sans = new Set(nodes.map((node) => node.san));
@@ -80,16 +145,30 @@ function readNode(
     throw new FormatError(`${label} contient deux fois le même coup suivant`);
   }
 
-  return comment === undefined
-    ? { san, fen, children: nodes }
-    : { san, fen, children: nodes, comment };
+  // Version 1 had no cards: a stray `review` field there is ignored.
+  const review =
+    version >= 2 && value.review !== undefined
+      ? readReviewCard(value.review, label)
+      : undefined;
+
+  return {
+    san,
+    fen,
+    children: nodes,
+    ...(comment !== undefined && { comment }),
+    ...(review !== undefined && { review }),
+  };
 }
 
 function isColor(value: unknown): value is RepertoireColor {
   return value === "white" || value === "black";
 }
 
-function readRepertoire(value: unknown, index: number): Repertoire {
+function readRepertoire(
+  value: unknown,
+  version: number,
+  index: number,
+): Repertoire {
   let label = `répertoire n°${index + 1}`;
   if (!isRecord(value)) throw new FormatError(`le ${label} n'est pas un objet`);
 
@@ -107,7 +186,7 @@ function readRepertoire(value: unknown, index: number): Repertoire {
       `le ${label} a une couleur invalide (color doit valoir "white" ou "black")`,
     );
   }
-  return { id, name, color, root: readNode(root, label, []) };
+  return { id, name, color, root: readNode(root, version, label, []) };
 }
 
 function readContent(text: string): Repertoire[] {
@@ -137,7 +216,7 @@ function readContent(text: string): Repertoire[] {
   }
 
   const result = repertoires.map((value: unknown, index) =>
-    readRepertoire(value, index),
+    readRepertoire(value, version, index),
   );
   const ids = new Set(result.map((repertoire) => repertoire.id));
   if (ids.size !== result.length) {
