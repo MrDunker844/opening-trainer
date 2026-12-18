@@ -1,5 +1,8 @@
 # TODO — opening-trainer
 
+## Reprise
+- **18/12/2026** — Branche `j5-spaced-repetition` (poussée), J5 T1 faite : `src/domain/review.ts` + 29 tests, 300 tests verts, `tsc` et `npm run build` OK. Décisions J5 validées (voir la section J5). Prochaine tâche : **J5 T2** (format JSON v2 avec les cartes dans `src/storage/serialization.ts`, dates ISO reconverties en `Date`, `cardId` obligatoire, conversion des fichiers v1). Modèle conseillé : Sonnet 5.5, niveau par défaut. Piège : `ts-fsrs` 6 refuse une carte dont les dates sont du texte (voir Découvertes J5 T1).
+
 ## J0 — Installation
 - [x] Prérequis Tauri installés (Node 26 LTS, WebView2, Rust stable-msvc, C++ Build Tools 2022), npm run tauri dev ouvre une fenêtre
 - [x] Squelette Tauri 2 + React + TypeScript, premier commit sur main
