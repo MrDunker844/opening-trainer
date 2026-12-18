@@ -1,5 +1,6 @@
 import { formatLine, moveNumberLabel } from "../../domain/moveNumber";
 import { findNode, lineAt } from "../../domain/repertoire";
+import { dueCount } from "../../domain/review";
 import {
   currentComments,
   FAILURES_BEFORE_SOLUTION,
@@ -24,10 +25,16 @@ function TrainingPanel({ session, leftTarget, onNext }: TrainingPanelProps) {
 
   return (
     <div className="training-panel">
-      <p className="training-panel__progress">
-        Lignes faites : {done} / {total}{" "}
-        {newRound && <strong>(Nouveau tour)</strong>}
-      </p>
+      {session.mode === "review" ? (
+        <p className="training-panel__progress">
+          À réviser aujourd'hui : {dueCount(repertoire, new Date())}
+        </p>
+      ) : (
+        <p className="training-panel__progress">
+          Lignes faites : {done} / {total}{" "}
+          {newRound && <strong>(Nouveau tour)</strong>}
+        </p>
+      )}
 
       {/* Always present, so that screen readers announce what appears in it. */}
       <div className="training-panel__messages" role="status">

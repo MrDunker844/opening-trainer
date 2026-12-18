@@ -48,6 +48,7 @@ function App() {
           // Each training starts from zero.
           key={id}
           repertoire={open}
+          onChange={update}
           onQuit={() => (from === "editor" ? showEditor(id) : showList())}
         />
       );

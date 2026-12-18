@@ -58,6 +58,27 @@
   white-space: pre-wrap;
 }
 
+/* Instead of the board: empty repertoire, reviews done, scheduler loading. */
+.training-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+
+.training-message p {
+  margin: 0;
+}
+
+.training-message__title {
+  font-weight: 600;
+}
+
+.training-message__error {
+  color: var(--color-danger);
+}
+
 /* Narrow window: the panel is under the board and the page scrolls. */
 @media (max-width: 679px) {
   .training-panel {

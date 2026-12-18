@@ -1,7 +1,7 @@
 # TODO — opening-trainer
 
 ## Reprise
-- **18/12/2026** — Branche `j5-spaced-repetition`, J5 T2 faite : format JSON v2 avec les cartes de révision dans `src/storage/serialization.ts`, 311 tests verts, `tsc` et `npm run build` OK. Prochaine tâche : **J5 T3** (choix des lignes à réviser et notation dans `training.ts`, enregistrement dans `useTraining`, fin des révisions puis entraînement libre). Modèle conseillé : Opus 5.5, niveau high (logique de `src/domain/` et premier chargement de ts-fsrs dans la WebView).
+- **18/12/2026** — Branche `j5-spaced-repetition`, J5 T3 faite : mode révision dans `training.ts` (`startReview`, `nextReviewLine`, notation dans `playUserMove`), `useTraining` charge le planificateur et enregistre les cartes, écran « Révisions du jour terminées » puis entraînement libre. 326 tests verts, `tsc` et `npm run build` OK. Prochaine tâche : **J5 T4** (compteur « à réviser aujourd'hui » dans la liste et l'éditeur, puis tests manuels de la T3 et de la T4 dans l'appli de bureau, merge). Modèle conseillé : Sonnet 5.5, niveau par défaut.
 
 ## J0 — Installation
 - [x] Prérequis Tauri installés (Node 26 LTS, WebView2, Rust stable-msvc, C++ Build Tools 2022), npm run tauri dev ouvre une fenêtre
@@ -104,7 +104,14 @@ Décisions :
 
 - [x] T1 — Domaine : `src/domain/review.ts` (`createReviewScheduler`, `gradeFor`, `endOfDay`, `hasCard`, `isDue`, `dueCount`, `linesWithDueCount`, `pickDueLine`, `recordReview`) + tests ; champ `review` et `setReviewCard` (repertoire.ts) ; dépendance ts-fsrs
 - [x] T2 — Stockage : format JSON v2 avec les cartes (dates en texte ISO, validées à la lecture), conversion des fichiers v1, tests
-- [ ] T3 — Entraînement : choix des lignes à réviser et notation dans `training.ts`, enregistrement dans `useTraining`, fin des révisions et entraînement libre
+- [x] T3 — Entraînement : choix des lignes à réviser et notation dans `training.ts`, enregistrement dans `useTraining`, fin des révisions et entraînement libre
+  - À tester dans l'appli de bureau (`npm run tauri dev`), à la T4 :
+    - « S'entraîner » ouvre les révisions (« Révisions · Blancs ») avec « À réviser aujourd'hui : N » ; pas d'erreur dans la console au chargement de ts-fsrs (clic droit → Inspecter)
+    - Coup juste sans échec : N baisse ; après une ligne, la suivante est celle qui a le plus de positions à réviser
+    - Position ratée deux fois (solution affichée) : elle revient dans la journée
+    - Finir les révisions : « Révisions du jour terminées », puis « Entraînement libre » (« Lignes faites », rien n'est enregistré)
+    - Quitter puis relancer : les positions révisées ne reviennent pas ; fermer et rouvrir l'appli : pareil (cartes sauvegardées dans le fichier JSON)
+    - Répertoire Noirs : le bot commence aussi en révision
 - [ ] T4 — Compteur « à réviser aujourd'hui », tests manuels dans l'appli de bureau, merge `j5-spaced-repetition` → `main`
 - [ ] Une carte par position où c'est à moi de jouer
 - [ ] Choix de la ligne qui contient le plus de cartes à réviser
@@ -213,6 +220,9 @@ Décisions :
 - J5 T1 : `review.ts` n'est pas encore importé par l'appli : le build Vite le laisse de côté, le chargement du modèle dans la WebView sera vérifié à la T3
 - J5 T2 : `JSON.stringify` écrit seul les `Date` en texte ISO ; à la lecture, `readReviewCard` reconstruit la carte champ par champ (nombres finis, `state` 0 à 3, `scheduleStatus`, `cardId` non vide, dates valides, `lastReviewAt` peut valoir `null`). L'objet construit est typé `ReviewCard` : si ts-fsrs ajoute ou renomme un champ, `tsc` le signale
 - J5 T2 : un fichier v1 est lu comme un v2 sans carte (un champ `review` égaré y est ignoré) et réécrit en v2 à la prochaine sauvegarde : pas d'étape de conversion à part
+- J5 T3 : une position notée Again (1 min) ou Hard (environ 14 h) peut rester due aujourd'hui (échéance avant minuit) : sa ligne revient dans la même séance, et elle est notée à nouveau. C'est voulu (« les lignes ratées reviennent plus souvent »)
+- J5 T3 : ts-fsrs charge son modèle par un import dynamique : le build crée un fichier à part (`dist/assets/fsrs-7-*.js`, chargé par un chemin relatif) ; pas de navigateur dans WSL pour le vérifier, c'est au test manuel de la T4
+- J5 T3 : le planificateur n'est pas rangé dans la session (qui reste de simples données) ; `playUserMove` le reçoit avec l'heure dans un paramètre `grading`, comme `random`
 
 ## Plus tard
 - Import d'une étude Lichess

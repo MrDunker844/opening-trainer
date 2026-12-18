@@ -1,10 +1,14 @@
 /**
  * How a training session unfolds on a repertoire, without interface nor storage.
  *
- * A line is a path from the root to a leaf. A session plays the lines in random
- * order: a round ends once every line has been seen, then they are shuffled
- * again. The bot follows the target line; the user may play any prepared move.
- * Every action returns a new session.
+ * A line is a path from the root to a leaf. The bot follows the target line;
+ * the user may play any prepared move. Every action returns a new session.
+ *
+ * Two modes:
+ * - "review": each line is the one with the most positions to review today, and
+ *   every correct move of the user grades its position (spaced repetition);
+ * - "free": the lines come in random order, in rounds (a round ends once every
+ *   line has been seen, then they are shuffled again), and nothing is recorded.
  */
 import { moveSquares, newGame, playMove, PromotionPiece, sideToMove } from "./game";
 import {
@@ -15,9 +19,27 @@ import {
   repertoireSide,
   RepertoireNode,
 } from "./repertoire";
+import {
+  gradeFor,
+  linesWithDueCount,
+  pickDueLine,
+  recordReview,
+  ReviewScheduler,
+} from "./review";
 
-/** "bot" or "user": who has to play. "line-over": waiting for `nextLine`. */
+/**
+ * "bot" or "user": who has to play.
+ * "line-over": waiting for `nextLine` (free) or `nextReviewLine` (review).
+ */
 export type TrainingPhase = "bot" | "user" | "line-over";
+
+export type TrainingMode = "review" | "free";
+
+/** What a review session needs to grade a move. */
+export interface Grading {
+  readonly scheduler: ReviewScheduler;
+  readonly now: Date;
+}
 
 /** A prepared move shown to the user after too many failures. */
 export interface Solution {
@@ -27,8 +49,13 @@ export interface Solution {
 }
 
 export interface TrainingSession {
+  readonly mode: TrainingMode;
+  /** In review mode, with the cards recorded so far. */
   readonly repertoire: Repertoire;
-  /** Lines not seen yet in this round, in shuffled order. */
+  /**
+   * Free mode: lines not seen yet in this round, in shuffled order.
+   * Review mode: always empty, the next line is chosen when it starts.
+   */
   readonly queue: readonly MovePath[];
   /** Line the bot follows (not always the first of the queue). */
   readonly target: MovePath;
@@ -42,7 +69,7 @@ export interface TrainingSession {
    * the move of the target line first, the others in the order of the tree.
    */
   readonly solutions: readonly Solution[];
-  /** True during the first line of every round but the first one. */
+  /** Free mode: true during the first line of every round but the first one. */
   readonly newRound: boolean;
 }
 
@@ -59,14 +86,28 @@ type Random = () => number;
 
 export const FAILURES_BEFORE_SOLUTION = 2;
 
-/** Returns null if the repertoire has no moves. */
+/** Starts a free session. Returns null if the repertoire has no moves. */
 export function startTraining(
   repertoire: Repertoire,
   random: Random = Math.random,
 ): TrainingSession | null {
   const lines = listLines(repertoire.root);
   if (lines.length === 0) return null;
-  return startLine(repertoire, shuffle(lines, random), false);
+  const queue = shuffle(lines, random);
+  return startLine(repertoire, "free", queue, queue[0], false);
+}
+
+/**
+ * Starts a review session on the line with the most positions to review today.
+ * Returns null if nothing is due (or if the repertoire has no moves).
+ */
+export function startReview(
+  repertoire: Repertoire,
+  now: Date,
+  random: Random = Math.random,
+): TrainingSession | null {
+  const line = pickDueLine(repertoire, now, random);
+  return line && startLine(repertoire, "review", [], line, false);
 }
 
 /** Plays the next move of the target line. Returns null if it is not the bot's turn. */
@@ -79,6 +120,11 @@ export function playBotMove(session: TrainingSession): TrainingSession | null {
  * Plays the user's move. Any prepared move is correct; if it leaves the target
  * line, the target becomes a line that goes through it. An illegal move (or a
  * promotion without a piece) returns the same session.
+ *
+ * In review mode, with `grading`, a correct move grades the position it was
+ * played from (failures and solution included) and the session keeps the new
+ * card; the target is then the line through the move with the most positions
+ * to review. Without `grading`, or in free mode, nothing is recorded.
  * Returns null if it is not the user's turn.
  */
 export function playUserMove(
@@ -87,6 +133,7 @@ export function playUserMove(
   to: string,
   promotion?: PromotionPiece,
   random: Random = Math.random,
+  grading?: Grading,
 ): UserMoveResult | null {
   if (session.phase !== "user") return null;
   const node = currentNode(session);
@@ -99,34 +146,65 @@ export function playUserMove(
     return { session: failed, outcome: "wrong", leftTarget: false };
   }
 
+  const grade = session.mode === "review" ? grading : undefined;
+  const repertoire = grade
+    ? recordReview(
+        session.repertoire,
+        session.path,
+        gradeFor(session.failures, session.solutions.length > 0),
+        grade.now,
+        grade.scheduler,
+      ) ?? session.repertoire
+    : session.repertoire;
+
   const path = [...session.path, played.san];
   const leftTarget = !startsWith(session.target, path);
-  const target = leftTarget ? retarget(session, path, random) : session.target;
+  const graded = { ...session, repertoire };
+  const target = !leftTarget
+    ? session.target
+    : grade
+      ? dueRetarget(graded, path, grade.now, random)
+      : retarget(graded, path, random);
 
   return {
-    session: moveTo({ ...session, target }, path),
+    session: moveTo({ ...graded, target }, path),
     outcome: "correct",
     leftTarget,
   };
 }
 
 /**
- * Starts the next line, after shuffling all the lines again if the round is
- * over. A new round does not start with the line that has just been played,
- * unless it is the only one. Returns null if the current line is not over.
+ * Free mode: starts the next line, after shuffling all the lines again if the
+ * round is over. A new round does not start with the line that has just been
+ * played, unless it is the only one.
+ * Returns null if the current line is not over, or in review mode.
  */
 export function nextLine(
   session: TrainingSession,
   random: Random = Math.random,
 ): TrainingSession | null {
-  if (session.phase !== "line-over") return null;
+  if (session.phase !== "line-over" || session.mode !== "free") return null;
 
   const roundOver = session.queue.length === 0;
   const queue = roundOver
     ? shuffleNewRound(listLines(session.repertoire.root), session.path, random)
     : session.queue;
 
-  return startLine(session.repertoire, queue, roundOver);
+  return startLine(session.repertoire, "free", queue, queue[0], roundOver);
+}
+
+/**
+ * Review mode: starts the line with the most positions to review today, with
+ * the cards recorded so far. Returns null once nothing is due ("reviews of the
+ * day done"), and if the current line is not over or in free mode.
+ */
+export function nextReviewLine(
+  session: TrainingSession,
+  now: Date,
+  random: Random = Math.random,
+): TrainingSession | null {
+  if (session.phase !== "line-over" || session.mode !== "review") return null;
+  return startReview(session.repertoire, now, random);
 }
 
 /**
@@ -165,16 +243,19 @@ export function currentComments(session: TrainingSession): string[] {
   return nodes.slice(first).flatMap((node) => node.comment || []);
 }
 
-/** Starts at the initial position, aiming at the first line of a non-empty queue. */
+/** Starts at the initial position, aiming at `target`. */
 function startLine(
   repertoire: Repertoire,
+  mode: TrainingMode,
   queue: readonly MovePath[],
+  target: MovePath,
   newRound: boolean,
 ): TrainingSession {
   return {
+    mode,
     repertoire,
     queue,
-    target: queue[0],
+    target,
     path: [],
     phase: phaseAt(repertoire, repertoire.root),
     failures: 0,
@@ -238,6 +319,25 @@ function retarget(
     startsWith(line, path),
   );
   return seen[randomIndex(seen.length, random)];
+}
+
+/**
+ * Review mode: new target once the user has left the current one, the line that
+ * starts with `path` with the most positions to review; a tie is broken at
+ * random.
+ */
+function dueRetarget(
+  session: TrainingSession,
+  path: MovePath,
+  now: Date,
+  random: Random,
+): MovePath {
+  const lines = linesWithDueCount(session.repertoire, now).filter(({ line }) =>
+    startsWith(line, path),
+  );
+  const most = Math.max(...lines.map(({ due }) => due));
+  const best = lines.filter(({ due }) => due === most);
+  return best[randomIndex(best.length, random)].line;
 }
 
 /** All the lines again, not starting with the one that has just been played. */

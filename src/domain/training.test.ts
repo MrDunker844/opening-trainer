@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { moveSquares, PromotionPiece } from "./game";
 import {
   addMove,
@@ -11,12 +11,23 @@ import {
   setCommentIfMissing,
 } from "./repertoire";
 import {
+  createReviewScheduler,
+  dueCount,
+  endOfDay,
+  ReviewCard,
+  ReviewGrade,
+  ReviewScheduler,
+} from "./review";
+import {
   currentComments,
   FAILURES_BEFORE_SOLUTION,
+  Grading,
   nextLine,
+  nextReviewLine,
   playBotMove,
   playUserMove,
   roundProgress,
+  startReview,
   startTraining,
   TrainingSession,
   UserMoveResult,
@@ -81,8 +92,9 @@ function user(
   session: TrainingSession,
   [from, to, promotion]: MoveInput,
   random: () => number = inOrder,
+  grading?: Grading,
 ): UserMoveResult {
-  const result = playUserMove(session, from, to, promotion, random);
+  const result = playUserMove(session, from, to, promotion, random, grading);
   if (!result) throw new Error(`Not the user's turn for ${from}-${to}`);
   checked(result.session);
   return result;
@@ -96,7 +108,10 @@ function next(
 }
 
 /** Follows the target line, for both sides, until the line is over. */
-function finishLine(session: TrainingSession): TrainingSession {
+function finishLine(
+  session: TrainingSession,
+  grading?: Grading,
+): TrainingSession {
   let current = session;
   while (current.phase !== "line-over") {
     if (current.phase === "bot") {
@@ -105,7 +120,7 @@ function finishLine(session: TrainingSession): TrainingSession {
     }
     const node = findNode(current.repertoire.root, current.path)!;
     const squares = moveSquares(node.fen, current.target[current.path.length])!;
-    current = user(current, [squares.from, squares.to]).session;
+    current = user(current, [squares.from, squares.to], inOrder, grading).session;
   }
   return current;
 }
@@ -169,6 +184,7 @@ describe("startTraining", () => {
   it("starts at the initial position, aiming at the first shuffled line", () => {
     expect(listLines(white.root)).toEqual([A, B, C, D]);
     expect(start(white)).toEqual({
+      mode: "free",
       repertoire: white,
       queue: [A, B, C, D],
       target: A,
@@ -443,6 +459,7 @@ describe("the end of a line", () => {
     expect(playBotMove(finished)).toBeNull();
     expect(playUserMove(finished, "e2", "e4")).toBeNull();
     expect(next(finished)).toEqual({
+      mode: "free",
       repertoire: white,
       queue: [B, C, D],
       target: B,
@@ -668,5 +685,170 @@ describe("an action out of turn", () => {
 
     expect(playUserMove(session, "e7", "e5")).toBeNull();
     expect(nextLine(session)).toBeNull();
+  });
+});
+
+describe("review mode", () => {
+  const NOW = new Date("2026-12-18T10:00:00Z");
+  let scheduler: ReviewScheduler;
+  let grading: Grading;
+
+  beforeAll(async () => {
+    scheduler = await createReviewScheduler();
+    grading = { scheduler, now: NOW };
+  });
+
+  /** Picks the first of the lines with the most due positions. */
+  const first = () => 0;
+
+  function review(repertoire: Repertoire = white): TrainingSession {
+    return checked(startReview(repertoire, NOW, first));
+  }
+
+  function cardAt(session: TrainingSession, path: MovePath): ReviewCard | undefined {
+    return findNode(session.repertoire.root, path)?.review;
+  }
+
+  /** The card a position new before `NOW` gets with this grade. */
+  function expected(grade: ReviewGrade): ReviewCard {
+    return scheduler.review(undefined, grade, NOW);
+  }
+
+  function withoutId(card: ReviewCard | undefined) {
+    expect(card).toBeDefined();
+    const { cardId: _ignored, ...rest } = card!;
+    return rest;
+  }
+
+  it("starts on the line with the most due positions", () => {
+    // A, B, C and D all have two positions of the user: the first is picked.
+    expect(review()).toEqual({
+      mode: "review",
+      repertoire: white,
+      queue: [],
+      target: A,
+      path: [],
+      phase: "user",
+      failures: 0,
+      solutions: [],
+      newRound: false,
+    });
+  });
+
+  it("starts with the bot in a Black repertoire", () => {
+    expect(review(black).phase).toBe("bot");
+  });
+
+  it("returns null when nothing is due", () => {
+    const empty = createRepertoire("rep-2", "Empty", "white");
+    expect(startReview(empty, NOW, first)).toBeNull();
+  });
+
+  it("grades a move played without failure as good", () => {
+    const { session } = user(review(), E4, inOrder, grading);
+
+    expect(withoutId(cardAt(session, []))).toEqual(withoutId(expected("good")));
+    expect(cardAt(session, [])!.dueAt > endOfDay(NOW)).toBe(true);
+  });
+
+  it("grades a move played after one failure as hard", () => {
+    const failed = user(review(), ["d2", "d4"]).session;
+    const { session } = user(failed, E4, inOrder, grading);
+
+    expect(withoutId(cardAt(session, []))).toEqual(withoutId(expected("hard")));
+  });
+
+  it("grades a move played after the solution as again", () => {
+    let session = review();
+    for (let i = 0; i < FAILURES_BEFORE_SOLUTION; i += 1) {
+      session = user(session, ["d2", "d4"]).session;
+    }
+    expect(session.solutions).not.toEqual([]);
+    session = user(session, E4, inOrder, grading).session;
+
+    expect(withoutId(cardAt(session, []))).toEqual(withoutId(expected("again")));
+  });
+
+  it("records nothing without grading", () => {
+    const { session } = user(review(), E4);
+    expect(session.repertoire).toBe(white);
+  });
+
+  it("records nothing in free mode", () => {
+    const { session } = user(start(white), E4, inOrder, grading);
+    expect(session.repertoire).toBe(white);
+  });
+
+  it("records nothing for a wrong move", () => {
+    const { session } = user(review(), ["d2", "d4"], inOrder, grading);
+    expect(session.repertoire).toBe(white);
+  });
+
+  it("does not grade again a position that is not due any more", () => {
+    let session = finishLine(review(), grading);
+    const card = cardAt(session, []);
+    session = checked(nextReviewLine(session, NOW, first));
+    session = user(session, E4, inOrder, grading).session;
+
+    expect(cardAt(session, [])).toBe(card);
+  });
+
+  it("goes on with the line that has the most due positions left", () => {
+    // Line A grades the start and 1. e4 e5: only the position after 1...c5 is
+    // still due, on the line D.
+    const done = finishLine(review(), grading);
+    expect(dueCount(done.repertoire, NOW)).toBe(1);
+
+    const session = checked(nextReviewLine(done, NOW, first));
+    expect(session.target).toEqual(D);
+    expect(session.mode).toBe("review");
+    expect(session.repertoire).toBe(done.repertoire);
+  });
+
+  it("returns null once every position has been reviewed", () => {
+    let session = finishLine(review(), grading);
+    session = finishLine(checked(nextReviewLine(session, NOW, first)), grading);
+
+    expect(dueCount(session.repertoire, NOW)).toBe(0);
+    expect(nextReviewLine(session, NOW, first)).toBeNull();
+  });
+
+  it("brings back a position graded again on the same day", () => {
+    let session = review(build("white", [[E4, E5]]));
+    for (let i = 0; i < FAILURES_BEFORE_SOLUTION; i += 1) {
+      session = user(session, ["d2", "d4"]).session;
+    }
+    session = finishLine(session, grading);
+
+    expect(nextReviewLine(session, NOW, first)).not.toBeNull();
+  });
+
+  it("aims at the line with the most due positions when the target is left", () => {
+    // X: 1. e4 e5 2. Nf3 Nc6 3. Bb5 / Y: 2. Bc4 Nf6 3. d3 / Z: 2. Bc4 Bc5.
+    const X = ["e4", "e5", "Nf3", "Nc6", "Bb5"];
+    const Y = ["e4", "e5", "Bc4", "Nf6", "d3"];
+    const repertoire = build("white", [
+      [E4, E5, NF3, NC6, ["f1", "b5"]],
+      [E4, E5, BC4, ["g8", "f6"], ["d2", "d3"]],
+      [E4, E5, BC4, ["f8", "c5"]],
+    ]);
+    let session = review(repertoire);
+    expect(session.target).toEqual(X);
+
+    session = bot(user(session, E4, inOrder, grading).session);
+    // Through 2. Bc4, Y has the position after 2...Nf6 to review, Z nothing:
+    // Y is the target, whatever the random number.
+    const result = user(session, BC4, inOrder, grading);
+
+    expect(result.leftTarget).toBe(true);
+    expect(result.session.target).toEqual(Y);
+  });
+
+  it("refuses the actions of the other mode", () => {
+    const reviewOver = finishLine(review(), grading);
+    expect(nextLine(reviewOver, inOrder)).toBeNull();
+
+    const freeOver = finishLine(start(white));
+    expect(nextReviewLine(freeOver, NOW, first)).toBeNull();
   });
 });
