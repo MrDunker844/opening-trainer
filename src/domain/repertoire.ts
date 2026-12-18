@@ -8,6 +8,7 @@ import {
   Side,
   sideToMove,
 } from "./game";
+import type { ReviewCard } from "./review";
 
 export type RepertoireColor = "white" | "black";
 
@@ -18,6 +19,8 @@ export interface RepertoireNode {
   readonly fen: string;
   readonly children: readonly RepertoireNode[];
   readonly comment?: string;
+  /** Spaced repetition state, only on a position where the user is to move. */
+  readonly review?: ReviewCard;
 }
 
 export interface Repertoire {
@@ -201,6 +204,20 @@ export function setCommentIfMissing(
   }));
   if (!root) return null;
 
+  return { ...repertoire, root };
+}
+
+/**
+ * Replaces the review card of the node at `path`.
+ * Returns null if the path does not exist.
+ */
+export function setReviewCard(
+  repertoire: Repertoire,
+  path: MovePath,
+  review: ReviewCard,
+): Repertoire | null {
+  const root = updateAt(repertoire.root, path, (node) => ({ ...node, review }));
+  if (!root) return null;
   return { ...repertoire, root };
 }
 

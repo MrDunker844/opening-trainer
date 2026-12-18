@@ -90,6 +90,19 @@ Décisions :
 - [x] T3 — Vérifications et merge `j4-training` → `main` : tests manuels de la T2 réussis dans l'appli de bureau
 
 ## J5 — Répétition espacée
+Décisions :
+- Une carte par position où c'est à moi de jouer et où j'ai au moins un coup préparé ; elle est stockée dans le nœud (champ `review`), supprimer une branche supprime ses cartes. Une position sans carte est nouvelle, donc à réviser
+- Note automatique : 0 échec = Good, 1 échec = Hard, solution affichée = Again ; Easy n'est jamais donné
+- Seule une carte à réviser est notée (les premiers coups reviennent dans chaque ligne)
+- « À réviser aujourd'hui » = échéance avant minuit (heure locale)
+- La ligne jouée est celle qui contient le plus de cartes à réviser, égalité tranchée au hasard
+- Quand rien n'est à réviser : message « Révisions du jour terminées », puis entraînement libre (mode J4) qui n'enregistre rien
+- Compteur dans la liste des répertoires et dans l'éditeur
+
+- [x] T1 — Domaine : `src/domain/review.ts` (`createReviewScheduler`, `gradeFor`, `endOfDay`, `hasCard`, `isDue`, `dueCount`, `linesWithDueCount`, `pickDueLine`, `recordReview`) + tests ; champ `review` et `setReviewCard` (repertoire.ts) ; dépendance ts-fsrs
+- [ ] T2 — Stockage : format JSON v2 avec les cartes (dates en texte ISO, validées à la lecture), conversion des fichiers v1, tests
+- [ ] T3 — Entraînement : choix des lignes à réviser et notation dans `training.ts`, enregistrement dans `useTraining`, fin des révisions et entraînement libre
+- [ ] T4 — Compteur « à réviser aujourd'hui », tests manuels dans l'appli de bureau, merge `j5-spaced-repetition` → `main`
 - [ ] Une carte par position où c'est à moi de jouer
 - [ ] Choix de la ligne qui contient le plus de cartes à réviser
 - [ ] Compteur « à réviser aujourd'hui »
@@ -191,6 +204,10 @@ Décisions :
 - J4 correction : react-chessboard identifie une flèche par ses deux cases : deux promotions préparées partagent une seule flèche (sinon clés React en double)
 - J4 correction : deux solutions sur la même diagonale (Bc4 et Bb5) se superposent ; les deux pointes restent visibles
 - Aperçu navigateur : si `npm run tauri dev` tourne, Vite refuse un second serveur : ouvrir http://localhost:1420 sans le démarrer
+- J5 T1 : ts-fsrs 6 (FSRS-7 par défaut) crée son planificateur en asynchrone (`await DefaultScheduler()`, le modèle est chargé à la demande) : `createReviewScheduler` est appelé une fois et le planificateur est passé aux fonctions du domaine, comme `random`
+- J5 T1 : une carte ts-fsrs 6 a `dueAt`, `lastReviewAt` (objets `Date`) et un `cardId` obligatoire ; `review()` refuse une carte dont les dates sont du texte (« Expected valid Date fields ») : la T2 doit reconvertir les dates après `JSON.parse`
+- J5 T1 : avec les réglages par défaut, une carte nouvelle notée Again revient après 1 min, Hard après environ 14 h, Good après environ 5 jours ; le fuzz (décalage aléatoire des longs intervalles) est désactivé pour des dates reproductibles
+- J5 T1 : `review.ts` n'est pas encore importé par l'appli : le build Vite le laisse de côté, le chargement du modèle dans la WebView sera vérifié à la T3
 
 ## Plus tard
 - Import d'une étude Lichess
@@ -201,3 +218,4 @@ Décisions :
 - Choisir la ligne principale parmi les variantes (réordonner les frères)
 - Thème sombre (pour l'instant le thème clair est imposé, voir `src/index.css`)
 - Lire les PGN encodés en Latin-1
+- J5 : limite de nouvelles cartes par jour (un gros PGN importé rend toutes les positions « à réviser » le premier jour)
